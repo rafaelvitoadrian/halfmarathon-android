@@ -1,0 +1,186 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
+import confetti from 'canvas-confetti'
+import { Sparkles, Trophy } from 'lucide-react'
+import { confettiOptions, cssMotion, pageMotion } from './animation'
+import { Modal, Shell } from './components/ui'
+import { todayISO } from './domain/date'
+import { appSchema, DEMO_TODAY, phaseInfo, type AppData, type Profile, type Run } from './domain/model'
+import { generatePlan } from './domain/plan'
+import { badges, earned, emptyData, loadData, saveRun, sessionFor, STORAGE_KEY, weekDone, weekForDate } from './domain/state'
+import Dashboard from './pages/Dashboard'
+import Log from './pages/Log'
+import Onboarding from './pages/Onboarding'
+import Program from './pages/Program'
+import Race from './pages/Race'
+import Settings, { type InstallPrompt } from './pages/Settings'
+
+const Progress = lazy(() => import('./pages/Progress'))
+
+type Celebration = { title: string; details: string[] }
+
+function RoutesView() {
+  const [data, setData] = useState(loadData)
+  const [localToday, setToday] = useState(todayISO)
+  const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
+  const [installed, setInstalled] = useState(() => window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
+  const [storageError, setStorageError] = useState(false)
+  const [celebration, setCelebration] = useState<Celebration | null>(null)
+  const imported = useRef(false)
+  const reduced = Boolean(useReducedMotion()) || data.reduceMotion
+  const today = data.demo ? DEMO_TODAY : localToday
+  const location = useLocation()
+  const navigate = useNavigate()
+  const weeks = useMemo(() => generatePlan(data), [data.profile, data.training, data.restarts, data.reducedWeeks])
+
+  useEffect(() => {
+    if (imported.current) {
+      imported.current = false
+      return
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      setStorageError(false)
+    } catch {
+      setStorageError(true)
+    }
+  }, [data])
+
+  useEffect(() => {
+    function syncStorage(event: StorageEvent) {
+      if (event.key !== STORAGE_KEY || !event.newValue) return
+      try {
+        const parsed = appSchema.safeParse(JSON.parse(event.newValue))
+        if (parsed.success) {
+          imported.current = true
+          setData(parsed.data)
+        }
+      } catch {
+        return
+      }
+    }
+    window.addEventListener('storage', syncStorage)
+    return () => window.removeEventListener('storage', syncStorage)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = data.theme
+    document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', data.theme === 'dark' ? '#191816' : '#f8f7f4')
+
+  }, [data.theme, reduced])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView())
+  }, [location.pathname, location.hash])
+
+  useEffect(() => {
+    const previous = () => setToday(todayISO())
+    const timer = window.setInterval(previous, 20_000)
+    const installPrompt = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPrompt) }
+    const onInstalled = () => { setPrompt(null); setInstalled(true) }
+    window.addEventListener('focus', previous)
+    window.addEventListener('beforeinstallprompt', installPrompt)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', previous)
+      window.removeEventListener('beforeinstallprompt', installPrompt)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  function celebrate(title: string, details: string[], size: 'small' | 'large' | 'race' = 'large') {
+    if (size !== 'small') setCelebration({ title, details })
+    if (reduced) return
+    if (size === 'small') {
+      void confetti({ ...confettiOptions, particleCount: 32, spread: 46, origin: { y: 0.72 }, scalar: 0.78 })
+      return
+    }
+    const particles = size === 'race' ? 130 : 62
+    for (const x of [0.18, 0.82]) {
+      void confetti({ ...confettiOptions, particleCount: particles, spread: size === 'race' ? 116 : 86, startVelocity: size === 'race' ? 49 : 37, origin: { x, y: 0.57 } })
+    }
+  }
+
+  const finishOnboarding = useCallback((profile: Profile) => {
+    setData(current => emptyData(profile, current))
+    navigate('/', { replace: true })
+  }, [navigate])
+
+  function record(run: Run) {
+    const next = saveRun(data, run)
+    const newWeeks = generatePlan(next)
+    const before = earned(data, weeks)
+    const after = earned(next, newWeeks)
+    const opened = badges.filter(item => !before.has(item.id) && after.has(item.id)).map(item => item.title)
+    const session = sessionFor(weeks, run.sessionId)
+    const week = session && weekForDate(weeks, session.date)
+    const full = week && !weekDone(data, week) && weekDone(next, week)
+    const newLong = run.km >= 5 && run.km > Math.max(0, ...data.runs.map(item => item.km))
+    const phaseStart = week && week.index > 0 && week.phase !== weeks[week.index - 1].phase
+      && !data.runs.some(item => sessionFor(weeks, item.sessionId)?.date && weekForDate(weeks, sessionFor(weeks, item.sessionId)!.date)?.phase === week.phase)
+    const details = [...opened]
+    if (full) details.push('Semua sesi minggu ' + (week.index + 1) + ' selesai')
+    if (newLong) details.push('Jarak terjauh baru · ' + run.km.toLocaleString('id-ID') + ' km')
+    if (phaseStart) details.push('Fase ' + phaseInfo[week.phase].name + ' dimulai')
+    setData(next)
+    celebrate(details.length > 1 ? 'Pencapaian baru!' : details[0] ?? 'Sesi selesai', details, details.length ? 'large' : 'small')
+  }
+
+  function recordFinish(seconds: number) {
+    const next = { ...data, raceFinish: seconds }
+    const before = earned(data, weeks)
+    const after = earned(next, weeks)
+    setData(next)
+    celebrate('Kamu finis half marathon!', badges.filter(item => !before.has(item.id) && after.has(item.id)).map(item => item.title), 'race')
+  }
+
+  const badgePreview = (title: string) => celebrate(title, ['Pencapaian yang sudah terbuka'])
+  const onInstall = prompt ? async () => {
+    try {
+      await prompt.prompt()
+      const result = await prompt.userChoice
+      if (result.outcome === 'accepted') setInstalled(true)
+    } finally {
+      setPrompt(null)
+    }
+  } : undefined
+
+  const onboarding = location.pathname === '/onboarding'
+  const page = <>
+    {storageError && <p className="storage-warning" role="alert">Browser gagal menyimpan data. Ekspor cadangan di Pengaturan agar catatan tetap tersedia.</p>}
+    <AnimatePresence mode="popLayout" initial={false}>
+      <motion.div key={location.pathname} variants={reduced ? undefined : pageMotion} initial="initial" animate="enter" exit="exit" className="route-content">
+        <Suspense fallback={<div className="panel skeleton-panel" role="status" aria-label="Memuat halaman"><div className="skeleton skeleton-short" /><div className="skeleton skeleton-long" /><div className="skeleton skeleton-long" /></div>}>
+          <Routes location={location}>
+            <Route index element={<Dashboard data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
+            <Route path="/program" element={<Program data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} />} />
+            <Route path="/catat" element={<Log data={data} weeks={weeks} today={today} onSave={record} />} />
+            <Route path="/progres" element={<Progress data={data} weeks={weeks} today={today} reduced={reduced} previewBadge={badgePreview} />} />
+            <Route path="/pengaturan" element={<Settings data={data} weeks={weeks} onChange={setData} install={onInstall} installed={installed} />} />
+            <Route path="/race" element={<Race data={data} today={today} reduced={reduced} onFinish={recordFinish} />} />
+            <Route path="/onboarding" element={<Onboarding onFinish={finishOnboarding} reduced={reduced} replacing={!data.demo} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </motion.div>
+    </AnimatePresence>
+  </>
+  return <MotionConfig reducedMotion={reduced ? 'always' : 'never'} transition={reduced ? { duration: 0 } : undefined}>
+    <style>{cssMotion}</style>
+    {onboarding ? page : <Shell data={data} reduced={reduced} onTheme={() => setData(current => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}>{page}</Shell>}
+    {celebration && <Modal title={celebration.title} close={() => setCelebration(null)} celebration>
+      <div className="celebration-icon"><Trophy size={38} /><Sparkles size={25} /></div>
+      {celebration.details.length > 1 && <ul>{celebration.details.map(item => <li key={item}>{item}</li>)}</ul>}
+      {celebration.details.length === 1 && celebration.details[0] !== celebration.title && <p>{celebration.details[0]}</p>}
+      <div className="form-actions"><button className="button primary" onClick={() => setCelebration(null)}>Lanjutkan</button><Link className="text-link" to="/progres" onClick={() => setCelebration(null)}>Lihat badge</Link></div>
+    </Modal>}
+  </MotionConfig>
+}
+
+export default function App() {
+  return <BrowserRouter><RoutesView /></BrowserRouter>
+}

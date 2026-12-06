@@ -1,0 +1,83 @@
+import { z } from 'zod'
+import { defaultTraining, trainingSchema } from './config'
+
+export const DEFAULT_START = '2026-12-14'
+export const RACE_KM = 21.0975
+export const DEFAULT_COT = 12_600
+export const DEMO_TODAY = '2027-01-22'
+
+const iso = z.iso.date()
+const seconds = z.number().int().min(1).max(86_400)
+export const profileSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  start: iso,
+  race: iso,
+  fiveK: seconds.min(300).max(10_800),
+  cot: seconds.min(3600),
+  days: z.union([z.literal(3), z.literal(4)]),
+  longDay: z.number().int().min(0).max(6),
+}).refine((profile) => profile.race >= profile.start && Date.parse(profile.race) - Date.parse(profile.start) <= 730 * 86_400_000, {
+  message: 'Pilih tanggal race pada atau setelah tanggal mulai, maksimal dua tahun.',
+})
+
+const runSchema = z.object({
+  id: z.string().min(1).max(100),
+  sessionId: z.string().min(1).max(100).optional(),
+  date: iso,
+  km: z.number().min(0.01).max(150),
+  seconds,
+  rpe: z.number().int().min(1).max(10),
+  notes: z.string().max(1200),
+  pain: z.boolean(),
+  nonstop: z.boolean(),
+  retest: z.boolean(),
+})
+const testSchema = z.object({ id: z.string().min(1).max(100), date: iso, seconds: seconds.min(300).max(10_800) })
+const restartSchema = z.object({
+  from: iso,
+  source: z.number().int().min(0).max(105),
+  target: z.number().int().min(0).max(105),
+})
+export const appSchema = z.object({
+  version: z.literal(1),
+  demo: z.boolean(),
+  profile: profileSchema,
+  training: trainingSchema.default(defaultTraining),
+  runs: z.array(runSchema).max(5000),
+  tests: z.array(testSchema).max(5000),
+  skipped: z.array(z.string().min(1).max(100)).max(5000),
+  restarts: z.array(restartSchema).max(106),
+  reducedWeeks: z.array(z.number().int().min(0).max(105)).max(106),
+  adaptDismissed: z.string().max(100),
+  raceFinish: seconds.nullable(),
+  theme: z.enum(['light', 'dark']),
+  reduceMotion: z.boolean(),
+}).superRefine((data, ctx) => {
+  const unique = (values: string[]) => values.length === new Set(values).size
+  if (!unique(data.runs.map(run => run.id)) || !unique(data.runs.flatMap(run => run.sessionId ? [run.sessionId] : []))
+    || !unique(data.tests.map(test => test.id)) || !unique(data.restarts.map(restart => restart.from))
+    || data.restarts.some(restart => restart.source > restart.target)) {
+    ctx.addIssue({ code: 'custom', message: 'Ada entri ganda atau penyesuaian minggu yang tidak valid.' })
+  }
+})
+
+export type Profile = z.infer<typeof profileSchema>
+export type Run = z.infer<typeof runSchema>
+export type AppData = z.infer<typeof appSchema>
+
+export type Phase = 'base' | 'build' | 'peak' | 'taper'
+export type Kind = 'easy' | 'long' | 'strides' | 'tempo' | 'target' | 'test' | 'strength' | 'race'
+export type Session = { id: string; date: string; kind: Kind; km: number; minutes?: number; raceSegmentKm?: number; ratio: string; detail: string }
+export type Week = { index: number; start: string; end: string; phase: Phase; recovery: boolean; reduced: boolean; volume: number; sessions: Session[] }
+
+export const phaseInfo: Record<Phase, { name: string; subtitle: string; description: string }> = {
+  base: { name: 'Fondasi', subtitle: 'Base', description: 'Bangun kebiasaan dengan lari-jalan dan tambah waktu lari secara bertahap.' },
+  build: { name: 'Pengembangan', subtitle: 'Build', description: 'Tambah daya tahan dengan long run, strides, dan tempo ringan.' },
+  peak: { name: 'Puncak', subtitle: 'Peak', description: 'Latih ritme race dan capai long run terjauh sebelum masuk taper.' },
+  taper: { name: 'Pengurangan beban', subtitle: 'Taper', description: 'Kurangi volume dan pertahankan sedikit intensitas agar kaki segar.' },
+}
+
+export const kindInfo: Record<Kind, string> = {
+  easy: 'Lari mudah', long: 'Lari jarak jauh', strides: 'Lari mudah + strides', tempo: 'Tempo ringan',
+  target: 'Simulasi pace race', test: 'Tes 5 km', strength: 'Latihan kekuatan', race: 'Half marathon',
+}
