@@ -26,7 +26,7 @@ const runSchema = z.object({
   date: iso,
   km: z.number().min(0.01).max(150),
   seconds,
-  rpe: z.number().int().min(1).max(10),
+  rpe: z.number().int().min(1).max(10).optional(),
   notes: z.string().max(1200),
   pain: z.boolean(),
   nonstop: z.boolean(),

@@ -166,7 +166,6 @@ export function updateTraining(data: AppData, profile: Profile, training: Traini
     date: data.profile.race,
     km: RACE_KM,
     seconds: data.raceFinish,
-    rpe: 5,
     notes: 'Waktu finis race yang sebelumnya tercatat.',
     pain: false,
     nonstop: false,

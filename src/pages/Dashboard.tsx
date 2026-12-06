@@ -21,7 +21,8 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
   const todayRun = week.sessions.find(session => session.date === today && session.kind !== 'strength')
   const todayStrength = week.sessions.find(session => session.date === today && session.kind === 'strength')
   const nextRun = weeks.flatMap(item => item.sessions).find(session => session.date > today && session.kind !== 'strength')
-  const heroSession = todayRun ?? nextRun
+  const todaySession = todayRun ?? todayStrength
+  const heroSession = todaySession ?? nextRun
   const completed = todayRun && isDone(data, todayRun)
   const days = Math.max(0, daysBetween(today, data.profile.race))
   const after = today > data.profile.race
@@ -54,9 +55,9 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
 
     <motion.section variants={reduced ? undefined : cardMotion} className="hero" style={{ backgroundImage: 'var(--hero-shade), url(' + runner + ')' }} aria-labelledby="hero-title">
       <div className="hero-inner">
-        <div className="hero-label"><i /> {completed ? 'SESI SELESAI' : todayRun || todayStrength ? 'LATIHAN HARI INI' : 'HARI PEMULIHAN'}</div>
-        <h2 id="hero-title">{todayRun || todayStrength ? kindInfo[(todayRun ?? todayStrength)!.kind] : after ? 'Perjalananmu tercatat' : 'Waktunya pulih'}</h2>
-        <p>{completed ? 'Satu langkah lebih dekat ke garis finis.' : todayRun?.kind === 'race' ? 'Hari yang kamu tunggu akhirnya tiba.' 
+        <div className="hero-label"><i /> {completed ? 'SESI SELESAI' : todaySession ? 'LATIHAN HARI INI' : 'HARI PEMULIHAN'}</div>
+        <h2 id="hero-title">{todaySession ? kindInfo[todaySession.kind] : after ? 'Perjalananmu tercatat' : 'Waktunya pulih'}</h2>
+        <p>{completed ? 'Satu langkah lebih dekat ke garis finis.' : todayRun?.kind === 'race' ? 'Hari yang kamu tunggu akhirnya tiba.'
           : todayRun ? 'Bangun daya tahan dengan ritme santai.' : todayStrength ? 'Latihan opsional · ' + todayStrength.minutes + ' menit.' : nextRun ? 'Isi ulang energi untuk latihan berikutnya.' : 'Lihat kembali progres yang sudah kamu buat.'}</p>
         {heroSession && !todayStrength && <div className="hero-stats">
           <span><Route size={16} /> {oneDecimal(heroSession.km)} km</span><span><Gauge size={16} /> {paceLabel(data, heroSession)}</span>
