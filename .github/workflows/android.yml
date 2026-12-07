@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run android:sync
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
       - name: Jalankan tes dan build Android
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain

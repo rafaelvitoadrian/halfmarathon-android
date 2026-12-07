@@ -4,6 +4,10 @@ APK Tempo memuat seluruh aplikasi di perangkat. Jadwal latihan, animasi kekuatan
 
 ## Pasang dan pindahkan progres
 
+Versi 1.2.0 menambahkan lima model Blender animasi yang dapat diputar 360° tanpa jaringan. Buka Program → Lihat gerakan, geser model atau gunakan tombol sudut pandang. Cubit untuk zoom. Penggeser tahap gerakan tetap dapat digunakan saat mode minim gerak aktif. Aset GLB dan renderer berada di APK; tidak menggunakan CDN.
+
+Pasang APK pembaruan di atas versi lama dengan identitas penandatangan yang sama untuk mempertahankan progres privat. Uji otomatis mencakup Chromium WebGL, unit test Android, dan lint; belum merupakan uji pada Galaxy S24 Ultra fisik.
+
 1. Buka APK di ponsel. Jika Android meminta izin memasang aplikasi dari sumber tersebut, izinkan pemasangan untuk browser atau aplikasi pengelola berkas yang membuka APK.
 2. Jika Anda sudah memakai Tempo versi web, buka **Pengaturan → Ekspor JSON** di web. Pindahkan file itu ke ponsel.
 3. Di aplikasi Android, pilih **Pengaturan → Impor JSON**, pilih file, lalu ketuk **Pulihkan data**. Tempo mengganti data aplikasi setelah Anda menyetujui pemulihan.
