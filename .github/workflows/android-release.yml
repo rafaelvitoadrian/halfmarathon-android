@@ -1,0 +1,60 @@
+name: Terbitkan APK Tempo
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag versi Android
+        required: true
+        type: string
+      build_run_id:
+        description: ID build Android yang lulus
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: android-production-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Verifikasi dan terbitkan APK
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      BUILD_RUN: ${{ inputs.build_run_id }}
+      SIGNER_SHA256: 223f76a94c29328ad529f41ce07bfec61a91ab72da3c04ae434b295b0ed00547
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Siapkan pemeriksa tanda tangan
+        run: sdkmanager 'build-tools;36.0.0'
+      - name: Cocokkan tag dengan build yang lulus
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          commit=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" |
+            jq -e --arg head "$commit" '.head_sha == $head and .conclusion == "success" and .path == ".github/workflows/android.yml"'
+          gh run download "$BUILD_RUN" -n tempo-android-unsigned -D unsigned
+          gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true
+          gh release download "$TAG" --pattern "Tempo-Android-${TAG}.apk" --dir signed
+      - name: Verifikasi APK dan terbitkan release
+        shell: bash
+        run: |
+          apk="signed/Tempo-Android-${TAG}.apk"
+          output=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")
+          grep -Fqx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256" <<<"$output"
+          python3 scripts/verify-android-payload.py unsigned/app-release-unsigned.apk "$apk"
+          sha256sum "$apk"
+          gh release edit "$TAG" --draft=false --latest

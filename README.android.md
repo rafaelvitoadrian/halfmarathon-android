@@ -31,3 +31,9 @@ cd android
 Build debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build rilis awal berada di `android/app/build/outputs/apk/release/app-release-unsigned.apk` dan perlu ditandatangani. Android mengharuskan versi pembaruan menggunakan identitas penandatangan yang sama. Simpan keystore rilis Anda di lokasi privat dan di luar Git.
 
 Untuk memasang build debug pada emulator atau perangkat yang sudah tersambung melalui ADB, jalankan `adb install -r app/build/outputs/apk/debug/app-debug.apk` dari folder `android`.
+
+## Rilis dari GitHub Actions
+
+Workflow **Uji dan build Android** menjalankan unit test, lint, serta build APK debug dan APK rilis pada perubahan `main`, pull request, dan tag versi. Unduh artefak `tempo-android-unsigned` dari build yang lulus untuk menandatangani APK dengan keystore Tempo. Simpan APK bertanda tangan di draft GitHub Release untuk tag yang sama dengan nama `Tempo-Android-vX.Y.Z.apk`.
+
+Jalankan workflow **Terbitkan APK Tempo** dengan tag versi dan ID build. Workflow mencocokkan tag dengan commit build, memverifikasi sertifikat dan isi APK terhadap artefak CI, lalu menerbitkan draft sebagai release terbaru. Penandatanganan dilakukan di lingkungan yang menyimpan keystore agar kunci tetap berada di luar repositori.
