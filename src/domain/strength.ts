@@ -9,7 +9,7 @@ export const strengthCatalog: Record<StrengthId, { name: string; instructions: [
   lunge: {
     name: 'Lunge',
     eachSide: true,
-    instructions: ['Ambil satu langkah ke depan. Pertahankan dada tegak.', 'Tekuk kedua lutut sesuai rentang nyaman, lalu dorong kaki depan untuk berdiri. Ulangi di sisi lain.'],
+    instructions: ['Ambil satu langkah ke depan dan pertahankan posisi kaki sepanjang set.', 'Turunkan lutut belakang sambil menjaga dada tegak. Dorong lewat telapak kaki depan untuk naik, lalu ganti sisi setelah satu set.'],
   },
   'calf-raise': {
     name: 'Calf raise',
@@ -22,6 +22,6 @@ export const strengthCatalog: Record<StrengthId, { name: string; instructions: [
   plank: {
     name: 'Plank',
     timed: true,
-    instructions: ['Letakkan lengan bawah di lantai dan jaga siku di bawah bahu.', 'Angkat pinggul hingga badan membentuk garis lurus. Tetap bernapas dan turunkan lutut saat perlu.'],
+    instructions: ['Letakkan lengan bawah di lantai dan jaga siku di bawah bahu.', 'Jaga kepala, pinggul, dan tumit segaris sambil tetap bernapas. Turunkan lutut jika posisi mulai goyah.'],
   },
 }

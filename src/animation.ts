@@ -44,10 +44,3 @@ export const cssMotion = `
 @keyframes shine { 0% { opacity: 0; transform: scale(.5) rotate(-18deg); } 37% { opacity: 1; transform: scale(1.3) rotate(11deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
 @keyframes orbit { to { transform: translate(-42px, 21px) scale(1.22); opacity: .65; } }
 `
-
-export const strengthDemoMotion: Transition = {
-  duration: 3.2,
-  times: [0, 0.55, 1],
-  ease: 'easeInOut',
-  repeat: Infinity,
-}

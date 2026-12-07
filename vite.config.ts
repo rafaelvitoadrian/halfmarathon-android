@@ -38,7 +38,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{html,js,css,woff2,png,svg,webp}'],
+        globPatterns: ['**/*.{html,js,css,woff2,png,svg,webp,mp4,webm}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/unduhan\//],
         clientsClaim: true,

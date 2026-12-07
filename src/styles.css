@@ -408,13 +408,8 @@ a.metric-card:hover { border-color: var(--peach-deep); transform: translateY(-2p
 .strength-instruction { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 1.1fr); align-items: center; gap: 13px; }
 .strength-visual { display: grid; justify-items: center; gap: 4px; padding: 7px 8px 9px; border-radius: 12px; background: var(--bg); }
 .strength-visual small { color: var(--muted); font-size: 11px; }
-.strength-figure { width: 100%; max-width: 215px; }
-.strength-shadow { fill: var(--border); }
-.strength-halo { fill: var(--peach); }
-.strength-floor { fill: none; stroke: var(--border-strong); stroke-width: 1.5px; stroke-linecap: round; }
-.strength-limb, .strength-head { stroke: var(--accent-strong); }
-.strength-head { fill: var(--accent-strong); }
-.strength-limb-back { stroke: var(--accent); opacity: .44; }
+.strength-figure { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 8px; background: var(--border); }
+.strength-guide .button { min-height: 44px; }
 .strength-steps { line-height: 1.55; }
 .strength-steps h3 { font-size: 18px; }
 .strength-steps ol { padding-left: 18px; margin-top: 6px; list-style-type: decimal; }
@@ -422,7 +417,7 @@ a.metric-card:hover { border-color: var(--peach-deep); transform: translateY(-2p
 
 @media (max-width: 460px) {
   .strength-instruction { grid-template-columns: 1fr; }
-  .strength-figure { max-width: 165px; }
+  .strength-visual { max-width: 330px; width: 100%; justify-self: center; }
 }
 
 .training-settings { scroll-margin-top: 20px; }
