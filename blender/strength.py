@@ -21,6 +21,7 @@ def v(x, y, z):
 def mat(name, color):
     material = bpy.data.materials.new(name)
     material.diffuse_color = (*color, 1)
+    material.roughness = 0.85
     return material
 
 
@@ -141,7 +142,7 @@ def mat_work(exercise, down, t):
     arms, legs = [], []
     if exercise == "glute-bridge":
         shoulder = v(-0.528, 0, 0.137)
-        dz = -0.003 + 0.245 * down
+        dz = -0.003 + 0.198 * down
         hips = shoulder + v(sqrt(0.466 ** 2 - dz ** 2), 0, dz)
         head = v(-0.731, 0, 0.098)
         face = v(0.05, 0, 1)
@@ -160,7 +161,7 @@ def mat_work(exercise, down, t):
         if exercise == "glute-bridge":
             elbow = v(-0.291, side * 0.192, 0.061)
             hand = v(-0.049, side * 0.197, 0.038)
-            ankle, shoe, fore, up = heel_to_toe(v(0.713, side * 0.142, 0.009), 0)
+            ankle, shoe, fore, up = heel_to_toe(v(0.453, side * 0.142, 0.009), 0)
             knee = joint(thigh, ankle, LEG, v(0, side * 0.11, 1))
         else:
             elbow = v(-0.512, side * 0.157, 0.06)
@@ -305,12 +306,29 @@ def main():
     args = argparse.ArgumentParser()
     args.add_argument("--blend", type=Path, required=True)
     args.add_argument("--still", type=Path)
+    args.add_argument("--models", type=Path)
     args.add_argument("--threads", type=int, default=3)
     options = args.parse_args(sys.argv[sys.argv.index("--") + 1:])
     scenes = [scene_for(move, index == 0, options.threads) for index, move in enumerate(MOVES)]
     bpy.context.window.scene = scenes[0]
     options.blend.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(options.blend.resolve()), compress=True)
+    if options.models:
+        options.models.mkdir(parents=True, exist_ok=True)
+        for scene in scenes:
+            bpy.context.window.scene = scene
+            bpy.ops.object.select_all(action="DESELECT")
+            for obj in scene.objects:
+                if obj.type == "MESH" and not obj.name.startswith("Studio floor"):
+                    obj.select_set(True)
+            bpy.ops.export_scene.gltf(
+                filepath=str((options.models / (scene.name + ".glb")).resolve()),
+                export_format="GLB", use_selection=True, use_active_scene=True,
+                export_apply=True, export_animation_mode="SCENE",
+                export_anim_scene_split_object=False, export_force_sampling=True,
+                export_frame_range=True, export_materials="EXPORT",
+                export_cameras=False, export_lights=False,
+            )
     if options.still:
         options.still.mkdir(parents=True, exist_ok=True)
         for scene in scenes:

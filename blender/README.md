@@ -8,4 +8,18 @@ Gunakan Blender 4.3 dan FFmpeg dengan encoder libx264, libvpx-vp9, serta libwebp
 blender/render-strength.sh /path/ke/folder-render
 ```
 
-Folder render menyimpan proyek Blender, frame PNG, dan gambar pose. Skrip menulis MP4, WebM, dan gambar statis ke `public/strength`. Jika scene diubah lewat Python, salin `tempo-strength.blend` dari folder render ke folder ini setelah memeriksa hasilnya.
+Folder render menyimpan proyek Blender, frame PNG, dan gambar pose. Skrip menulis GLB animasi, MP4, WebM, dan gambar statis ke `public/strength`. Jika scene diubah lewat Python, salin `tempo-strength.blend` dari folder render ke folder ini setelah memeriksa hasilnya.
+
+## Model interaktif 360°
+
+Web dan Android menggunakan model GLB dengan satu timeline animasi per gerakan. Ekspor menggabungkan animasi semua anggota tubuh, menerapkan modifier, dan mengecualikan lantai studio serta kamera. Material dan geometri tertanam sehingga tidak memerlukan CDN.
+
+Ekspor model tanpa merender ulang video:
+
+```sh
+blender -b -t 2 --factory-startup --python-exit-code 2 -P blender/strength.py -- --blend blender/tempo-strength.blend --models public/strength
+```
+
+Geser model untuk mengubah sudut 360°, cubit untuk zoom, atau pilih Depan/Samping/Belakang. Atur ulang mengembalikan sudut dan zoom awal. Jeda, kecepatan, dan tahap gerakan tersedia. Mode minim gerak tetap menyediakan rotasi manual dan tahap gerakan. Lunge memperagakan satu sisi: ganti sisi setelah satu set. Plank mempertahankan posisi dengan napas halus.
+
+Jalankan `npm test`, `npm run build`, lalu `npx playwright test` untuk memeriksa integritas GLB, kontrol, offline, tema, reduced motion, dan kegagalan pemuatan. Instal browser sekali dengan `npx playwright install chromium`; `CHROMIUM_PATH` dapat menunjuk Chromium yang sudah terpasang.

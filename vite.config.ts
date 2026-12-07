@@ -38,10 +38,11 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{html,js,css,woff2,png,svg,webp,mp4,webm}'],
+        globPatterns: ['**/*.{html,js,css,woff2,png,svg,webp,mp4,webm,glb}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/unduhan\//],
         clientsClaim: true,
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^retry$/],
         skipWaiting: true,
       },
     }),

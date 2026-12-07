@@ -8,7 +8,7 @@ workdir=$(cd "$workdir" && pwd)
 export LIBGL_ALWAYS_SOFTWARE=${LIBGL_ALWAYS_SOFTWARE:-1}
 
 blender -b -t 3 --factory-startup --python-exit-code 2 -P "$root/blender/strength.py" -- \
-  --blend "$workdir/tempo-strength.blend" --still "$workdir/stills"
+  --blend "$workdir/tempo-strength.blend" --still "$workdir/stills" --models "$root/public/strength"
 for move in squat lunge calf-raise glute-bridge plank; do
   mkdir -p "$workdir/$move"
   blender -b "$workdir/tempo-strength.blend" -t 3 -S "$move" -o "$workdir/$move/frame-" -a

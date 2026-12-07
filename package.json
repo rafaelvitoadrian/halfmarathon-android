@@ -17,6 +17,7 @@
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
+    "@google/model-viewer": "^4.4.0",
     "canvas-confetti": "^1.9.3",
     "framer-motion": "^12.23.26",
     "lucide-react": "^0.562.0",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.1.18",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^22.19.3",
