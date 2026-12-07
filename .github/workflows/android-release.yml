@@ -38,7 +38,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Siapkan pemeriksa tanda tangan
-        run: sdkmanager 'build-tools;36.0.0'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;36.0.0'
       - name: Cocokkan tag dengan build yang lulus
         shell: bash
         run: |
