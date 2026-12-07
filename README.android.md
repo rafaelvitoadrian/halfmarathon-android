@@ -34,6 +34,6 @@ Untuk memasang build debug pada emulator atau perangkat yang sudah tersambung me
 
 ## Rilis dari GitHub Actions
 
-Workflow **Uji dan build Android** menjalankan unit test, lint, serta build APK debug dan APK rilis pada perubahan `main`, pull request, dan tag versi. Unduh artefak `tempo-android-unsigned` dari build yang lulus untuk menandatangani APK dengan keystore Tempo. Simpan APK bertanda tangan di draft GitHub Release untuk tag yang sama dengan nama `Tempo-Android-vX.Y.Z.apk`.
+Workflow **Uji dan build Android** menjalankan unit test, lint, serta build APK debug dan APK rilis pada perubahan `main`, pull request, dan tag versi. Unduh artefak `tempo-android-unsigned` dari build yang lulus untuk menandatangani APK dengan keystore Tempo. Buat draft GitHub Release untuk tag itu dan simpan APK bertanda tangan di akar cabang privat sementara `release-assets/vX.Y.Z` dengan nama `Tempo-Android-vX.Y.Z.apk`.
 
-Jalankan workflow **Terbitkan APK Tempo** dengan tag versi dan ID build. Workflow mencocokkan tag dengan commit build, memverifikasi sertifikat dan isi APK terhadap artefak CI, lalu menerbitkan draft sebagai release terbaru. Penandatanganan dilakukan di lingkungan yang menyimpan keystore agar kunci tetap berada di luar repositori.
+Jalankan workflow **Terbitkan APK Tempo** dengan tag versi dan ID build. Workflow mencocokkan tag dengan commit build, memverifikasi sertifikat dan isi APK terhadap artefak CI, lalu mengunggah APK dan menerbitkan draft sebagai release terbaru. Hapus cabang sementara setelah rilis berhasil. Penandatanganan dilakukan di lingkungan yang menyimpan keystore agar kunci tetap berada di luar repositori.

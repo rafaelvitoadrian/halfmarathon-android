@@ -50,7 +50,9 @@ jobs:
             jq -e --arg head "$commit" '.head_sha == $head and .conclusion == "success" and .path == ".github/workflows/android.yml"'
           gh run download "$BUILD_RUN" -n tempo-android-unsigned -D unsigned
           gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true
-          gh release download "$TAG" --pattern "Tempo-Android-${TAG}.apk" --dir signed
+          git fetch --no-tags origin "refs/heads/release-assets/$TAG"
+          mkdir -p signed
+          git show "FETCH_HEAD:Tempo-Android-${TAG}.apk" > "signed/Tempo-Android-${TAG}.apk"
       - name: Verifikasi APK dan terbitkan release
         shell: bash
         run: |
@@ -59,4 +61,5 @@ jobs:
           grep -Fqx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256" <<<"$output"
           python3 scripts/verify-android-payload.py unsigned/app-release-unsigned.apk "$apk"
           sha256sum "$apk"
+          gh release upload "$TAG" "$apk"
           gh release edit "$TAG" --draft=false --latest
