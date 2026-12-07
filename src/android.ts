@@ -1,0 +1,58 @@
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { App as NativeApp } from '@capacitor/app'
+import { journalWriter, parseJournal } from './domain/journal'
+import { type AppData } from './domain/model'
+import { loadData } from './domain/state'
+
+type DocumentType = 'application/json' | 'text/calendar'
+
+const TempoJournal = registerPlugin<{
+  read(): Promise<{ text?: string }>
+  save(options: { text: string }): Promise<void>
+  prepareExport(options: { text: string }): Promise<{ id: string }>
+  exportDocument(options: { id: string; filename: string; mime: DocumentType }): Promise<{ saved: boolean }>
+  importDocument(): Promise<{ text?: string }>
+}>('TempoJournal')
+
+export const android = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+export const saveAndroidJournal = journalWriter(text => TempoJournal.save({ text }))
+export async function exportAndroidDocument(text: string, filename: string, mime: DocumentType) {
+  const { id } = await TempoJournal.prepareExport({ text })
+  return TempoJournal.exportDocument({ id, filename, mime })
+}
+export const importAndroidDocument = () => TempoJournal.importDocument()
+
+export async function loadAndroidJournal(): Promise<{ data: AppData; failed: boolean }> {
+  try {
+    const { text } = await TempoJournal.read()
+    if (text !== undefined) return { data: parseJournal(text), failed: false }
+
+    const data = loadData()
+    try {
+      await saveAndroidJournal(data)
+      return { data, failed: false }
+    } catch {
+      return { data, failed: true }
+    }
+  } catch {
+    return { data: loadData(), failed: true }
+  }
+}
+
+export function androidTheme(theme: AppData['theme']) {
+  void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
+}
+
+export function attachAndroidBack() {
+  return NativeApp.addListener('backButton', ({ canGoBack }) => {
+    const dialogs = document.querySelectorAll('[role=dialog]')
+    const current = dialogs[dialogs.length - 1]
+    if (current) {
+      current.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    } else if (canGoBack) {
+      window.history.back()
+    } else {
+      void NativeApp.minimizeApp()
+    }
+  })
+}

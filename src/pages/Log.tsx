@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowLeft, Check, ClipboardPen, Gauge, Save } from 'lucide-react'
 import { motion } from 'framer-motion'
@@ -9,7 +9,7 @@ import { kindInfo, type AppData, type Run, type Session, type Week } from '../do
 import { isDone, sessionFor } from '../domain/state'
 
 export default function Log({ data, weeks, today, onSave }: {
-  data: AppData; weeks: Week[]; today: string; onSave: (run: Run) => void
+  data: AppData; weeks: Week[]; today: string; onSave: (run: Run) => Promise<boolean>
 }) {
   const [params] = useSearchParams()
   const edit = data.runs.find(run => run.id === params.get('edit'))
@@ -20,7 +20,7 @@ export default function Log({ data, weeks, today, onSave }: {
 }
 
 function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
-  data: AppData; weeks: Week[]; today: string; onSave: (run: Run) => void; edit?: Run; selected?: Session; initialTest: boolean
+  data: AppData; weeks: Week[]; today: string; onSave: (run: Run) => Promise<boolean>; edit?: Run; selected?: Session; initialTest: boolean
 }) {
   const [sessionId, setSessionId] = useState(selected?.date && selected.date <= today && selected.kind !== 'race' && selected.kind !== 'strength' ? selected.id : '')
   const [date, setDate] = useState(edit?.date ?? today)
@@ -33,6 +33,8 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
   const [notes, setNotes] = useState(edit?.notes ?? '')
   const [message, setMessage] = useState('')
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const draftId = useRef<string | undefined>(undefined)
   const session = sessionFor(weeks, sessionId)
   const eligible = weeks.flatMap(week => week.sessions.filter(item => item.km > 0 && item.kind !== 'race' && item.date <= today && (!isDone(data, item) || item.id === sessionId)))
   const km = Number(distance.trim().replace(',', '.'))
@@ -49,8 +51,9 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
     }
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
+    if (saving) return
     if (!Number.isFinite(km) || km < 0.01 || km > 150 || !Number.isFinite(seconds) || seconds < 1 || seconds > 86_400) {
       setMessage('Masukkan jarak 0,01–150 km dan durasi dalam format MM:DD atau JJ:MM:DD.')
       return
@@ -68,7 +71,16 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
       return
     }
     setMessage('')
-    onSave({ id: edit?.id ?? crypto.randomUUID(), sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.trim() })
+    setSaving(true)
+    const id = edit?.id ?? draftId.current ?? crypto.randomUUID()
+    draftId.current = id
+    const committed = await onSave({ id, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.trim() })
+    setSaving(false)
+    if (!committed) {
+      setMessage('Tempo gagal menyimpan catatan. Coba lagi, atau ekspor JSON dari Pengaturan.')
+      return
+    }
+    draftId.current = undefined
     if (!edit) {
       setTime('')
       setNotes('')
@@ -102,8 +114,8 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
         </div>
         <label className="field">Catatan <small>Opsional</small><textarea value={notes} maxLength={1200} onChange={event => setNotes(event.target.value)} placeholder="Bagaimana perasaanmu saat berlari?" rows={3} /></label>
         {message && <p className="form-error" role="alert">{message}</p>}
-        {saved && <motion.div className="saved-message" role="status" variants={completionMotion} initial="initial" animate="enter"><CheckMark /> Sesi tersimpan. Satu langkah lebih dekat ke garis finis!</motion.div>}
-        <div className="form-actions"><button className="button primary" type="submit" disabled={saved}><Save size={17} /> {edit ? 'Simpan perubahan' : 'Simpan lari'}</button>
+        {saved && <motion.div className="saved-message" role="status" variants={completionMotion} initial="initial" animate="enter"><CheckMark /> Sesi tersimpan.</motion.div>}
+        <div className="form-actions"><button className="button primary" type="submit" disabled={saved || saving}><Save size={17} /> {saving ? 'Menyimpan…' : edit ? 'Simpan perubahan' : 'Simpan lari'}</button>
           {edit && <Link className="text-link" to="/catat"><ArrowLeft size={15} /> Lari baru</Link>}</div>
       </form>
       <section className="panel history-panel">

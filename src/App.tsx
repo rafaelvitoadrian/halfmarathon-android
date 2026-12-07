@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { Sparkles, Trophy } from 'lucide-react'
@@ -18,14 +18,18 @@ import Settings, { type InstallPrompt } from './pages/Settings'
 
 const Progress = lazy(() => import('./pages/Progress'))
 
+import { android, androidTheme, saveAndroidJournal } from './android'
+
+type Journal = { data: AppData; failed: boolean }
 type Celebration = { title: string; details: string[] }
 
-function RoutesView() {
-  const [data, setData] = useState(loadData)
+function RoutesView({ journal }: { journal?: Journal }) {
+  const [data, setViewData] = useState(() => journal?.data ?? loadData())
+  const latest = useRef(data)
   const [localToday, setToday] = useState(todayISO)
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
   const [installed, setInstalled] = useState(() => window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
-  const [storageError, setStorageError] = useState(false)
+  const [storageError, setStorageError] = useState(journal?.failed ?? false)
   const [celebration, setCelebration] = useState<Celebration | null>(null)
   const imported = useRef(false)
   const reduced = Boolean(useReducedMotion()) || data.reduceMotion
@@ -34,7 +38,22 @@ function RoutesView() {
   const navigate = useNavigate()
   const weeks = useMemo(() => generatePlan(data), [data.profile, data.training, data.restarts, data.reducedWeeks])
 
+  const setData = useCallback((update: AppData | ((current: AppData) => AppData)) => {
+    const next = typeof update === 'function' ? update(latest.current) : update
+    latest.current = next
+    setViewData(next)
+    if (!android) return Promise.resolve(true)
+    return saveAndroidJournal(next).then(() => {
+      setStorageError(false)
+      return true
+    }, () => {
+      setStorageError(true)
+      return false
+    })
+  }, [])
+
   useEffect(() => {
+    if (android) return
     if (imported.current) {
       imported.current = false
       return
@@ -48,6 +67,7 @@ function RoutesView() {
   }, [data])
 
   useEffect(() => {
+    if (android) return
     function syncStorage(event: StorageEvent) {
       if (event.key !== STORAGE_KEY || !event.newValue) return
       try {
@@ -62,9 +82,10 @@ function RoutesView() {
     }
     window.addEventListener('storage', syncStorage)
     return () => window.removeEventListener('storage', syncStorage)
-  }, [])
+  }, [setData])
 
   useEffect(() => {
+    if (android) androidTheme(data.theme)
     document.documentElement.dataset.theme = data.theme
     document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', data.theme === 'dark' ? '#191816' : '#f8f7f4')
@@ -108,10 +129,10 @@ function RoutesView() {
   const finishOnboarding = useCallback((profile: Profile) => {
     setData(current => emptyData(profile, current))
     navigate('/', { replace: true })
-  }, [navigate])
+  }, [navigate, setData])
 
-  function record(run: Run) {
-    const next = saveRun(data, run)
+  async function record(run: Run) {
+    const next = saveRun(latest.current, run)
     const newWeeks = generatePlan(next)
     const before = earned(data, weeks)
     const after = earned(next, newWeeks)
@@ -126,16 +147,18 @@ function RoutesView() {
     if (full) details.push('Semua sesi minggu ' + (week.index + 1) + ' selesai')
     if (newLong) details.push('Jarak terjauh baru · ' + run.km.toLocaleString('id-ID') + ' km')
     if (phaseStart) details.push('Fase ' + phaseInfo[week.phase].name + ' dimulai')
-    setData(next)
+    if (!(await setData(next))) return false
     celebrate(details.length > 1 ? 'Pencapaian baru!' : details[0] ?? 'Sesi selesai', details, details.length ? 'large' : 'small')
+    return true
   }
 
-  function recordFinish(seconds: number) {
+  async function recordFinish(seconds: number) {
     const next = { ...data, raceFinish: seconds }
     const before = earned(data, weeks)
     const after = earned(next, weeks)
-    setData(next)
+    if (!(await setData(next))) return false
     celebrate('Kamu finis half marathon!', badges.filter(item => !before.has(item.id) && after.has(item.id)).map(item => item.title), 'race')
+    return true
   }
 
   const badgePreview = (title: string) => celebrate(title, ['Pencapaian yang sudah terbuka'])
@@ -151,7 +174,7 @@ function RoutesView() {
 
   const onboarding = location.pathname === '/onboarding'
   const page = <>
-    {storageError && <p className="storage-warning" role="alert">Browser gagal menyimpan data. Ekspor cadangan di Pengaturan agar catatan tetap tersedia.</p>}
+    {storageError && <p className="storage-warning" role="alert">{android ? 'Tempo tidak bisa mengakses berkas latihan. Ekspor data yang masih terbuka atau impor cadangan dari Pengaturan.' : 'Browser gagal menyimpan data. Ekspor cadangan di Pengaturan agar catatan tetap tersedia.'}</p>}
     <AnimatePresence mode="popLayout" initial={false}>
       <motion.div key={location.pathname} variants={reduced ? undefined : pageMotion} initial="initial" animate="enter" exit="exit" className="route-content">
         <Suspense fallback={<div className="panel skeleton-panel" role="status" aria-label="Memuat halaman"><div className="skeleton skeleton-short" /><div className="skeleton skeleton-long" /><div className="skeleton skeleton-long" /></div>}>
@@ -181,6 +204,7 @@ function RoutesView() {
   </MotionConfig>
 }
 
-export default function App() {
-  return <BrowserRouter><RoutesView /></BrowserRouter>
+export default function App({ journal }: { journal?: Journal }) {
+  const Router = android ? HashRouter : BrowserRouter
+  return <Router><RoutesView journal={journal} /></Router>
 }

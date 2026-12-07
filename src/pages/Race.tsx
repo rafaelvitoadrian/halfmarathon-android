@@ -6,12 +6,13 @@ import { clock, dateLabel, daysBetween, parseClock } from '../domain/date'
 import { type AppData } from '../domain/model'
 
 export default function Race({ data, today, reduced, onFinish }: {
-  data: AppData; today: string; reduced: boolean; onFinish: (seconds: number) => void
+  data: AppData; today: string; reduced: boolean; onFinish: (seconds: number) => Promise<boolean>
 }) {
   const [now, setNow] = useState(Date.now())
   const [open, setOpen] = useState(false)
   const [time, setTime] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   useEffect(() => {
     if (data.demo || today >= data.profile.race) return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -22,15 +23,19 @@ export default function Race({ data, today, reduced, onFinish }: {
   const count = [Math.floor(diff / 86400), Math.floor(diff / 3600) % 24, Math.floor(diff / 60) % 60, diff % 60]
   const labels = ['Hari', 'Jam', 'Menit', 'Detik']
   const finishAvailable = today >= data.profile.race
-  function finish(event: FormEvent) {
+  async function finish(event: FormEvent) {
     event.preventDefault()
+    if (saving) return
     const seconds = parseClock(time)
     if (!Number.isFinite(seconds) || seconds < 1 || seconds > 86400) {
       setError('Masukkan waktu finis dalam format JJ:MM:DD.')
       return
     }
-    onFinish(seconds)
-    setOpen(false)
+    setSaving(true)
+    const saved = await onFinish(seconds)
+    setSaving(false)
+    if (saved) setOpen(false)
+    else setError('Tempo gagal menyimpan waktu finis. Coba lagi.')
   }
   return <div className="page-stack">
     <Link to="/" className="text-link"><ArrowLeft size={16} /> Kembali ke Hari Ini</Link>
@@ -49,7 +54,7 @@ export default function Race({ data, today, reduced, onFinish }: {
     </section>
     {open && <Modal title="Catat waktu finis" close={() => setOpen(false)}>
       <form className="form-fields" onSubmit={finish}><label className="field">Waktu resmi (JJ:MM:DD)<input required value={time} onChange={event => setTime(event.target.value)} placeholder="3:24:00" /></label>
-        {error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" type="submit"><Trophy size={17} /> Simpan finis</button></form>
+        {error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" type="submit" disabled={saving}><Trophy size={17} /> Simpan finis</button></form>
     </Modal>}
   </div>
 }
