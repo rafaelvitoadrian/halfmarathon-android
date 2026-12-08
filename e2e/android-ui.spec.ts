@@ -7,6 +7,7 @@ test('Android interface audit: main screens, themes, reflow and accessibility', 
   const results: unknown[] = []
   for (const path of ['/', '/program', '/catat', '/progres', '/pengaturan']) {
     await page.goto(path)
+    await page.evaluate(() => { document.documentElement.dataset.platform = 'android' })
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
       const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
