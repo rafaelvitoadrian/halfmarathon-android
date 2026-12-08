@@ -20,6 +20,7 @@ export default function Program({ data, weeks, today, reduced, onChange }: {
   const requested = params.get('kekuatan')
   const selectedWeek = weeks.find(week => week.sessions.some(session => session.id === requested && session.kind === 'strength'))
   const [strengthOpen, setStrengthOpen] = useState(Boolean(selectedWeek))
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const current = weekForDate(weeks, today) ?? (today < data.profile.start ? weeks[0] : undefined)
   const [opened, setOpened] = useState(selectedWeek?.index ?? current?.index ?? weeks.length - 1)
   const [phase, setPhase] = useState<Phase | 'all'>('all')
@@ -36,6 +37,11 @@ export default function Program({ data, weeks, today, reduced, onChange }: {
         </motion.button>
       })}
     </div>
+    <section className="panel form-panel">
+      <h2>Panduan gerakan 360°</h2>
+      <p>Latihan kekuatan, pemanasan sebelum lari, dan pendinginan setelah lari.</p>
+      <button className="button secondary" onClick={() => setLibraryOpen(true)}>Buka panduan gerakan</button>
+    </section>
     <section className="page-stack compact">
       <SectionTitle title={phase === 'all' ? 'Jadwal mingguan' : phaseInfo[phase].name} note={phase === 'all' ? 'Ketuk minggu untuk membuka rincian sesi.' : phaseInfo[phase].description}>
         {phase !== 'all' && <button className="text-link" onClick={() => setPhase('all')}><ChevronLeft size={16} /> Semua minggu</button>}
@@ -89,6 +95,7 @@ export default function Program({ data, weeks, today, reduced, onChange }: {
         })}
       </div>
     </section>
+    {libraryOpen && <Modal title="Panduan gerakan 360°" close={() => setLibraryOpen(false)}><StrengthGuide training={data.training} reduced={reduced} library /></Modal>}
     {strengthOpen && selectedWeek && <Modal title="Panduan latihan kekuatan" close={() => {
       setStrengthOpen(false)
       setParams({}, { replace: true })

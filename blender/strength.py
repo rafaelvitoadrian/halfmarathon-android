@@ -8,7 +8,9 @@ import bpy
 from mathutils import Vector
 
 
-MOVES = ("squat", "lunge", "calf-raise", "glute-bridge", "plank")
+MOVES = ("squat", "lunge", "calf-raise", "glute-bridge", "plank",
+         "hip-abduction", "single-leg-balance", "march", "leg-swing",
+         "ankle-rock", "calf-stretch", "quad-stretch")
 FRAMES = 72
 FPS = 24
 LEG = (0.445, 0.435)
@@ -136,6 +138,52 @@ def standing(exercise, down):
             elbow = joint(start, hand, (0.245, 0.227), v(-1, side * 0.1, 0))
         arms.append((start, elbow, hand))
     return hips, shoulder, head, torso, v(cos(tilt), 0, -sin(tilt)), arms, legs
+
+
+def preparation(exercise, down, t):
+    hips, shoulders, head, head_up, face, arms, legs = standing("neutral", 0)
+    if exercise in ("ankle-rock", "calf-stretch"):
+        amount = down if exercise == "ankle-rock" else 0.65 + 0.005 * sin(t * 2 * pi)
+        shift = v(0.10 * amount, 0, -0.055 - 0.02 * amount)
+        hips += shift
+        shoulders += shift
+        head += shift
+        legs = []
+        for side in (-1, 1):
+            thigh = hips + v(0, side * 0.11, 0.006)
+            ankle, shoe, fore, up = heel_to_toe(v(0.38 if side == -1 else -0.10, side * .117, .009), 0)
+            knee = joint(thigh, ankle, LEG, v(1, 0, 0))
+            legs.append((thigh, knee, ankle, shoe, fore, up))
+        arms = [(a + shift, b + shift, c + shift) for a, b, c in arms]
+    else:
+        for index, side in enumerate((-1, 1)):
+            thigh, knee, ankle, shoe, fore, up = legs[index]
+            if exercise == "march":
+                lift = max(0, sin(t * 2 * pi + index * pi))
+                ankle += v(.12 * lift, 0, .20 * lift)
+                knee = joint(thigh, ankle, LEG, v(1, 0, 0))
+            elif index == 0:
+                if exercise == "hip-abduction":
+                    angle = .32 * down
+                    ankle = thigh + v(0, -sin(angle) * .87, -cos(angle) * .87)
+                elif exercise == "leg-swing":
+                    angle = .32 * sin(t * 2 * pi)
+                    ankle = thigh + v(sin(angle) * .86, 0, -cos(angle) * .86)
+                elif exercise == "single-leg-balance":
+                    ankle += v(.05, 0, .17 + .002 * sin(t * 2 * pi))
+                elif exercise == "quad-stretch":
+                    knee = thigh + v(0, 0, -.445)
+                    angle = 2.7 + .005 * sin(t * 2 * pi)
+                    ankle = knee + v(-sin(angle) * .435, 0, -cos(angle) * .435)
+                    start = arms[index][0]
+                    hand = ankle + v(0, -.025, .07)
+                    elbow = joint(start, hand, (.245, .227), v(-1, -1, 0))
+                    arms[index] = (start, elbow, hand)
+                if exercise != "quad-stretch":
+                    knee = joint(thigh, ankle, LEG, v(1, 0, 0))
+            shoe += ankle - legs[index][2]
+            legs[index] = (thigh, knee, ankle, shoe, fore, up)
+    return hips, shoulders, head, head_up, face, arms, legs
 
 
 def mat_work(exercise, down, t):
@@ -295,7 +343,12 @@ def scene_for(exercise, first, threads):
     for frame in range(1, FRAMES + 1):
         t = (frame - 1) / FRAMES
         down = repetition(t)
-        points = mat_work(exercise, down, t) if horizontal else standing(exercise, down)
+        if horizontal:
+            points = mat_work(exercise, down, t)
+        elif exercise in MOVES[5:]:
+            points = preparation(exercise, down, t)
+        else:
+            points = standing(exercise, down)
         athlete.pose(points)
         athlete.keyframe(frame)
     scene.frame_set(36)

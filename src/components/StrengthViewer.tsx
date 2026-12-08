@@ -1,7 +1,7 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import { useInView } from 'framer-motion'
 import type { ModelViewerElement } from '@google/model-viewer'
-import { strengthCatalog, type StrengthId } from '../domain/strength'
+import { strengthCatalog, type MovementId } from '../domain/strength'
 
 const translations = {
   front: 'Samping tubuh', back: 'Samping tubuh sebaliknya', left: 'Belakang tubuh', right: 'Depan tubuh',
@@ -13,7 +13,7 @@ const translations = {
 }
 
 export default function StrengthViewer({ exercise, reduced, playing, toggle, pause }: {
-  exercise: StrengthId; reduced: boolean; playing: boolean; toggle: () => void; pause: () => void
+  exercise: MovementId; reduced: boolean; playing: boolean; toggle: () => void; pause: () => void
 }) {
   const container = useRef<HTMLDivElement>(null)
   const model = useRef<ModelViewerElement>(null)
