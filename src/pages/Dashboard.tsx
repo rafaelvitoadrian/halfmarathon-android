@@ -53,7 +53,8 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
       <button className="text-button" onClick={() => onChange({ ...data, adaptDismissed: offer.key })}>Nanti</button></div>
     </InlineTip>}
 
-    <motion.section variants={reduced ? undefined : cardMotion} className="hero" style={{ backgroundImage: 'var(--hero-shade), url(' + runner + ')' }} aria-labelledby="hero-title">
+    <motion.section variants={reduced ? undefined : cardMotion} className="hero" aria-labelledby="hero-title">
+      <img className="hero-photo" src={runner} alt="" width={1536} height={1024} fetchPriority="high" />
       <div className="hero-inner">
         <div className="hero-label"><i /> {completed ? 'SESI SELESAI' : todaySession ? 'LATIHAN HARI INI' : 'HARI PEMULIHAN'}</div>
         <h2 id="hero-title">{todaySession ? kindInfo[todaySession.kind] : after ? 'Perjalananmu tercatat' : 'Waktunya pulih'}</h2>

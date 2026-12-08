@@ -140,7 +140,7 @@ export function Modal({ title, children, close, celebration = false }: { title: 
   useEffect(() => () => beforeModal.current?.focus(), [])
   return <AnimatePresence><motion.div className="modal-backdrop" initial="initial" animate="enter" exit="exit" variants={popMotion}
     onClick={event => { if (event.target === event.currentTarget) close() }}>
-    <motion.div className={'modal ' + (celebration ? 'celebration-modal' : '')} role="dialog" aria-label={title} aria-labelledby={titleId} variants={popMotion} onKeyDown={event => {
+    <motion.div className={'modal ' + (celebration ? 'celebration-modal' : '')} role="dialog" aria-modal="true" aria-label={title} aria-labelledby={titleId} variants={popMotion} onKeyDown={event => {
       if (event.key === 'Escape') close()
       if (event.key !== 'Tab') return
       const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'))

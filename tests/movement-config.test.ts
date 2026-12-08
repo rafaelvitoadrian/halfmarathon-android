@@ -16,5 +16,5 @@ test('preparation and cooldown remain outside scheduled strength selection', () 
     assert.ok(strengthCatalog[id].dose)
     assert.equal(strengthCatalog[id].instructions.length, 2)
   }
-  assert.equal(strengthIds.length, 7)
+  assert.equal(strengthIds.length, 8)
 })

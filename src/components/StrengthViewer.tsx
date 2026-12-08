@@ -71,6 +71,15 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
     else viewer.pause()
   }, [loaded, moving, visible, foreground, speed])
 
+  useEffect(() => {
+    if (!loaded || !moving || !visible || !foreground) return
+    const timer = window.setInterval(() => {
+      const viewer = model.current
+      if (viewer?.duration) setPosition(Math.round(viewer.currentTime / viewer.duration * 100))
+    }, 150)
+    return () => clearInterval(timer)
+  }, [loaded, moving, visible, foreground])
+
   function camera(angle: number) {
     if (!model.current) return
     model.current.cameraOrbit = `${angle}deg 75deg 125%`

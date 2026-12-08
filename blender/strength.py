@@ -10,7 +10,7 @@ from mathutils import Vector
 
 MOVES = ("squat", "lunge", "calf-raise", "glute-bridge", "plank",
          "hip-abduction", "single-leg-balance", "march", "leg-swing",
-         "ankle-rock", "calf-stretch", "quad-stretch")
+         "ankle-rock", "calf-stretch", "quad-stretch", "hip-hinge")
 FRAMES = 72
 FPS = 24
 LEG = (0.445, 0.435)
@@ -109,6 +109,9 @@ def standing(exercise, down):
         tilt = 0.12 + 0.07 * down
     if exercise == "calf-raise":
         hips = v(0.055 * down, 0, 0.945 + 0.103 * down)
+    if exercise == "hip-hinge":
+        hips = v(-.20 * down, 0, .945 - .055 * down)
+        tilt = .85 * down
     torso = v(sin(tilt), 0, cos(tilt))
     shoulder = hips + torso * 0.435
     head = shoulder + torso * 0.165 + v(0.022, 0, 0)
@@ -143,7 +146,7 @@ def standing(exercise, down):
 def preparation(exercise, down, t):
     hips, shoulders, head, head_up, face, arms, legs = standing("neutral", 0)
     if exercise in ("ankle-rock", "calf-stretch"):
-        amount = down if exercise == "ankle-rock" else 0.65 + 0.005 * sin(t * 2 * pi)
+        amount = down if exercise == "ankle-rock" else 0.65 * down
         shift = v(0.10 * amount, 0, -0.055 - 0.02 * amount)
         hips += shift
         shoulders += shift
@@ -170,13 +173,16 @@ def preparation(exercise, down, t):
                     angle = .32 * sin(t * 2 * pi)
                     ankle = thigh + v(sin(angle) * .86, 0, -cos(angle) * .86)
                 elif exercise == "single-leg-balance":
-                    ankle += v(.05, 0, .17 + .002 * sin(t * 2 * pi))
+                    ankle += v(.05 * down, 0, .17 * down)
                 elif exercise == "quad-stretch":
                     knee = thigh + v(0, 0, -.445)
-                    angle = 2.7 + .005 * sin(t * 2 * pi)
+                    angle = 2.7 * down
                     ankle = knee + v(-sin(angle) * .435, 0, -cos(angle) * .435)
                     start = arms[index][0]
-                    hand = ankle + v(0, -.025, .07)
+                    hand = arms[index][2].lerp(ankle + v(0, -.025, .07), down)
+                    reach = hand - start
+                    if reach.length > .46:
+                        hand = start + reach.normalized() * .46
                     elbow = joint(start, hand, (.245, .227), v(-1, -1, 0))
                     arms[index] = (start, elbow, hand)
                 if exercise != "quad-stretch":
@@ -345,7 +351,7 @@ def scene_for(exercise, first, threads):
         down = repetition(t)
         if horizontal:
             points = mat_work(exercise, down, t)
-        elif exercise in MOVES[5:]:
+        elif exercise in MOVES[5:] and exercise != "hip-hinge":
             points = preparation(exercise, down, t)
         else:
             points = standing(exercise, down)

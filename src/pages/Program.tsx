@@ -95,7 +95,7 @@ export default function Program({ data, weeks, today, reduced, onChange }: {
         })}
       </div>
     </section>
-    {libraryOpen && <Modal title="Panduan gerakan 360°" close={() => setLibraryOpen(false)}><StrengthGuide training={data.training} reduced={reduced} library /></Modal>}
+    {libraryOpen && <Modal title="Panduan gerakan 360°" close={() => setLibraryOpen(false)}><StrengthGuide training={data.training} reduced={reduced} /></Modal>}
     {strengthOpen && selectedWeek && <Modal title="Panduan latihan kekuatan" close={() => {
       setStrengthOpen(false)
       setParams({}, { replace: true })

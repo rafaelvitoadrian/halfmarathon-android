@@ -1,10 +1,14 @@
-export const strengthIds = ['squat', 'lunge', 'calf-raise', 'glute-bridge', 'plank', 'hip-abduction', 'single-leg-balance'] as const
+export const strengthIds = ['squat', 'lunge', 'calf-raise', 'glute-bridge', 'plank', 'hip-abduction', 'single-leg-balance', 'hip-hinge'] as const
 export type StrengthId = typeof strengthIds[number]
 export const warmupIds = ['march', 'leg-swing', 'ankle-rock'] as const
 export const cooldownIds = ['calf-stretch', 'quad-stretch'] as const
 export type MovementId = StrengthId | typeof warmupIds[number] | typeof cooldownIds[number]
 
 export const strengthCatalog: Record<MovementId, { name: string; instructions: [string, string]; timed?: boolean; eachSide?: boolean; dose?: string }> = {
+  'hip-hinge': {
+    name: 'Hip hinge',
+    instructions: ['Berdiri dengan kaki selebar pinggul dan lutut sedikit ditekuk. Letakkan tangan di depan paha.', 'Dorong pinggul ke belakang sambil mencondongkan badan dengan punggung netral. Berhenti pada jangkauan nyaman, lalu berdiri dengan mengencangkan bokong.'],
+  },
   'hip-abduction': {
     name: 'Angkat kaki ke samping', eachSide: true,
     instructions: ['Berdiri tegak di dekat dinding; pegang bila perlu agar seimbang.', 'Angkat satu kaki sedikit ke samping tanpa memiringkan badan. Turunkan perlahan, lalu ganti sisi.'],

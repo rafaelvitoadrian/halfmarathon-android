@@ -9,9 +9,9 @@ test('complete movement library works offline, with preparation and recovery ins
   await page.getByRole('button', { name: 'Buka panduan gerakan', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Panduan gerakan 360°' })
   for (const [group, names] of [
-    ['Kekuatan', ['Angkat kaki ke samping', 'Keseimbangan satu kaki']],
-    ['Sebelum lari', ['Jalan di tempat', 'Ayunan tungkai', 'Mobilisasi pergelangan kaki']],
-    ['Setelah lari', ['Peregangan betis', 'Peregangan paha depan']],
+    ['Kekuatan (8)', ['Angkat kaki ke samping', 'Keseimbangan satu kaki', 'Hip hinge']],
+    ['Sebelum lari (3)', ['Jalan di tempat', 'Ayunan tungkai', 'Mobilisasi pergelangan kaki']],
+    ['Setelah lari (2)', ['Peregangan betis', 'Peregangan paha depan']],
   ] as const) {
     await dialog.getByRole('button', { name: group, exact: true }).click()
     for (const name of names) {
