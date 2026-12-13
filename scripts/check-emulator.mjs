@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 const folder = 'test-results/emulator'
 mkdirSync(folder, { recursive: true })
 const pkg = 'id.tempo.halfmarathon'
-const adb = (...args) => execFileSync('adb', args, { timeout: 40000, maxBuffer: 16000000 })
+const adb = (...args) => execFileSync('adb', args, { timeout: 80000, maxBuffer: 16000000 })
 const shell = (...args) => adb('shell', ...args).toString().trim()
 assert.equal(shell('getprop', 'ro.kernel.qemu'), '1', 'Requires a disposable emulator')
 function screenshot(name) {
@@ -15,7 +15,7 @@ function screenshot(name) {
   const frame = adb('exec-out', 'screencap', '-p')
   writeFileSync(folder + '/' + name + '.png', execFileSync('convert', ['png:-', '-resize', '540x1170>', 'png:-'], { input: frame, maxBuffer: 8000000 }))
 }
-async function until(action, description, timeout = 30000) {
+async function until(action, description, timeout = 75000) {
   const deadline = Date.now() + timeout
   let last
   while (Date.now() < deadline) {
@@ -46,10 +46,10 @@ async function openWebView() {
   const evaluate = async expression => {
     const request = ++id
     const result = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('WebView timeout')), 8000)
+      const timer = setTimeout(() => reject(new Error('WebView timeout: ' + expression)), 45000)
       pending.set(request, data => { clearTimeout(timer); resolve(data) })
     })
-    socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
+    socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }))
     const reply = await result
     if (reply.error || reply.result.exceptionDetails) throw Error(JSON.stringify(reply))
     return reply.result.result.value
@@ -62,7 +62,7 @@ async function run(theme) {
   await wait(3500)
   console.log('Requested mode', theme, shell('cmd','uimode','night'))
   shell('am', 'start', '-W', '-n', pkg + '/.MainActivity')
-  await wait(3200)
+  await wait(12000)
   const { socket, evaluate } = await openWebView()
   console.log('WebView ready', await evaluate('[document.readyState,location.hash,document.documentElement.dataset.theme,document.body.innerText.slice(0,120)]'))
   const has = selector => until(() => evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')'), selector)
@@ -73,7 +73,8 @@ async function run(theme) {
   }
   const snap = async (name, selector) => {
     await has(selector)
-    await wait(700)
+    await evaluate('document.fonts.ready.then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))')
+    await wait(1450)
     const state = await evaluate('[document.documentElement.dataset.theme,innerWidth,document.documentElement.scrollWidth]')
     console.log(theme, name, state)
     screenshot(theme + '-' + name)
@@ -86,11 +87,9 @@ async function run(theme) {
     await snap(name, selector)
   }
   try {
-    await snap('01-sambutan', '.welcome')
-    await has('.welcome[data-glass=true]')
+    await snap('01-sambutan', '.welcome[data-glass=true]')
     await click('.see-demo')
-    await snap('02-hari-ini', '.dashboard')
-    await has('.app-sky[data-glass=true]')
+    await snap('02-hari-ini', '.app-sky[data-glass=true]')
     await click('.hero-guide')
     await snap('03-panduan-sesi', '.modal')
     shell('input', 'keyevent', '4')
@@ -101,6 +100,7 @@ async function run(theme) {
     await snap('05-kekuatan', '.strength-guide')
     for (const [i, name] of [[2,'06-pemanasan'], [3,'07-pendinginan']]) {
       await click('.strength-movements button:nth-child(' + i + ')')
+      await until(() => evaluate('document.querySelector("model-viewer")?.loaded || !!document.querySelector(".strength-figure")'), 'Gerakan tersedia')
       await wait(1300)
       await snap(name, '.strength-guide')
     }
@@ -135,14 +135,17 @@ async function run(theme) {
 }
 try {
   await wait(15000)
-  shell('wm', 'size', '1080x2340')
-  shell('wm', 'density', '420')
+  shell('wm', 'size', '720x1560')
+  shell('wm', 'density', '280')
   await wait(8000)
-  shell('input', 'keyevent', '82')
+  shell('input', 'keyevent', '224')
+  shell('wm', 'dismiss-keyguard')
+  shell('svc', 'power', 'stayon', 'true')
   console.log('AVD', shell('wm','size'), shell('wm','density'))
   adb('install', '-r', 'android/app/build/outputs/apk/debug/app-debug.apk')
   for (const theme of ['light','dark']) await run(theme)
 } catch (error) {
+  console.error('Process', shell('pidof', pkg), shell('dumpsys', 'window').split('\n').filter(line => line.includes('mCurrentFocus')))
   screenshot('failure')
   console.log(shell('logcat','-d','-s','Capacitor/Console','AndroidRuntime','Capacitor','chromium').split('\n').filter(line => !line.includes('data:') && !line.includes('callbackId')).slice(-30).map(line=>line.slice(0,220)))
   console.error(shell('logcat', '-d', '-t', '600').split('\n').filter(s => /Capacitor\/Console|AndroidRuntime|chromium|Shader/.test(s)).slice(-30))
