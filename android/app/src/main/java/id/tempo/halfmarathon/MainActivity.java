@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
         registerPlugin(TempoJournalPlugin.class);
+        registerPlugin(SkyGlassPlugin.class);
         super.onCreate(state);
     }
 }

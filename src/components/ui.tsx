@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import { Sky } from './Sky'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Activity, ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Plus, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
@@ -19,14 +21,15 @@ export const achievementIcons = { timer: Timer, footprints: Footprints, route: R
 
 export function Logo({ onClick }: { onClick?: () => void }) {
   return <Link className="logo" to="/" onClick={onClick} aria-label="Tempo, Hari Ini">
-    <span className="logo-icon"><Activity size={24} strokeWidth={2.5} /></span><span>tempo<span className="logo-dot">.</span></span>
+    <Activity size={27} strokeWidth={3} /><span>tempo</span>
   </Link>
 }
 
-export function Shell({ data, reduced, onTheme, children }: {
-  data: AppData; reduced: boolean; onTheme: () => void; children: ReactNode
+export function Shell({ data, theme, reduced, onTheme, children }: {
+  data: AppData; theme: AppData['theme']; reduced: boolean; onTheme: () => void; children: ReactNode
 }) {
   return <div className="app-shell">
+    <Sky dark={theme === 'dark'} />
     <aside className="sidebar">
       <Logo />
       <div className="sidebar-content">
@@ -46,7 +49,7 @@ export function Shell({ data, reduced, onTheme, children }: {
         <div className="topbar-mobile"><Logo /></div>
         <div className="topbar-tools">
           {data.demo && <Link to="/onboarding" className="demo-pill"><i /> <span>Mode demo</span><ArrowUpRight size={13} /></Link>}
-          <motion.button {...(reduced ? {} : buttonMotion)} className="icon-button theme-button" onClick={onTheme} aria-label={data.theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'}>{data.theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</motion.button>
+          <motion.button {...(reduced ? {} : buttonMotion)} className="icon-button theme-button" onClick={onTheme} aria-label={theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</motion.button>
           <Link to="/pengaturan" className="avatar" aria-label="Pengaturan profil">{data.profile.name.slice(0, 1).toUpperCase()}</Link>
         </div>
       </header>
@@ -137,8 +140,18 @@ export function Empty({ title, text, action }: { title: string; text: string; ac
 export function Modal({ title, children, close, celebration = false }: { title: string; children: ReactNode; close: () => void; celebration?: boolean }) {
   const titleId = useId()
   const beforeModal = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null)
-  useEffect(() => () => beforeModal.current?.focus(), [])
-  return <AnimatePresence><motion.div className="modal-backdrop" initial="initial" animate="enter" exit="exit" variants={popMotion}
+  useEffect(() => {
+    const root = document.getElementById('root')
+    if (root) root.inert = true
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = overflow
+      if (root) root.inert = false
+      beforeModal.current?.focus({ preventScroll: true })
+    }
+  }, [])
+  return createPortal(<AnimatePresence><motion.div className="modal-backdrop" initial="initial" animate="enter" exit="exit" variants={popMotion}
     onClick={event => { if (event.target === event.currentTarget) close() }}>
     <motion.div className={'modal ' + (celebration ? 'celebration-modal' : '')} role="dialog" aria-modal="true" aria-label={title} aria-labelledby={titleId} variants={popMotion} onKeyDown={event => {
       if (event.key === 'Escape') close()
@@ -152,7 +165,7 @@ export function Modal({ title, children, close, celebration = false }: { title: 
       <button className="icon-button modal-close" aria-label="Tutup" autoFocus onClick={close}><X size={18} /></button>
       <h2 id={titleId}>{title}</h2>{children}
     </motion.div>
-  </motion.div></AnimatePresence>
+  </motion.div></AnimatePresence>, document.body)
 }
 
 export function SectionTitle({ title, note, children }: { title: string; note?: string; children?: ReactNode }) {

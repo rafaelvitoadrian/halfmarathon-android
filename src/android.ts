@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacit
 import { App as NativeApp } from '@capacitor/app'
 import { journalWriter, parseJournal } from './domain/journal'
 import { type AppData } from './domain/model'
-import { loadData } from './domain/state'
+import { STORAGE_KEY, loadData } from './domain/state'
 
 type DocumentType = 'application/json' | 'text/calendar'
 
@@ -22,15 +22,17 @@ export async function exportAndroidDocument(text: string, filename: string, mime
 }
 export const importAndroidDocument = () => TempoJournal.importDocument()
 
-export async function loadAndroidJournal(): Promise<{ data: AppData; failed: boolean }> {
+export async function loadAndroidJournal(): Promise<{ data: AppData; failed: boolean; firstLaunch?: boolean }> {
   try {
     const { text } = await TempoJournal.read()
     if (text !== undefined) return { data: parseJournal(text), failed: false }
 
     const data = loadData()
     try {
+      const firstLaunch = data.demo && !localStorage.getItem(STORAGE_KEY)
+      if (firstLaunch) data.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
       await saveAndroidJournal(data)
-      return { data, failed: false }
+      return { data, failed: false, firstLaunch }
     } catch {
       return { data, failed: true }
     }
@@ -49,6 +51,8 @@ export function attachAndroidBack() {
     const current = dialogs[dialogs.length - 1]
     if (current) {
       current.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    } else if (document.querySelector('[data-back]')) {
+      document.querySelector<HTMLButtonElement>('[data-back]')?.click()
     } else if (canGoBack) {
       window.history.back()
     } else {
@@ -56,3 +60,8 @@ export function attachAndroidBack() {
     }
   })
 }
+
+export const SkyGlass = registerPlugin<{
+  show(options: { dark: boolean; x: number; y: number; radius: number; halfWidth: number }): Promise<{ active: boolean }>
+  hide(): Promise<void>
+}>('SkyGlass')

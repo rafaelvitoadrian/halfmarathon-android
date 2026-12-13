@@ -33,11 +33,13 @@ export const cssMotion = `
     --chart-time: ${duration.charge}s;
     --motion-easing: cubic-bezier(${easing.join(',')});
     --pulse-time: 2.8s;
+    --float-time: 4.8s;
     --runner-time: 2.5s;
     --shimmer-time: 1.15s;
     --orbit-time: 7s;
   }
 @keyframes grow-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes drift { 50% { transform: translateY(-4%) rotate(3deg); } }
 @keyframes breathe { 50% { transform: scale(1.065); opacity: .8; } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes running { 50% { transform: translateY(-3px) rotate(-2deg); } }

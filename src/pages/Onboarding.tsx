@@ -56,20 +56,20 @@ export default function Onboarding({ onFinish, reduced, replacing }: { onFinish:
 
   const content = [
     { title: 'Kenalan dulu', detail: 'Waktu 5 km membantu Tempo menentukan zona pace awal.', Icon: Footprints },
-    { title: 'Tentukan hari race', detail: 'Pilih tanggal dan batas waktu resmi race kamu.', Icon: Flag },
+    { title: 'Kapan lombamu?', detail: 'Pilih tanggal dan batas waktu resmi lomba.', Icon: Flag },
     { title: 'Atur ritme mingguan', detail: 'Pilih hari lari yang cocok dengan keseharianmu.', Icon: CalendarDays },
   ][step]
-  const Icon = content.Icon
+
   const short = race && start && daysBetween(start, race) < 111
 
   return <main className="onboarding-layout">
-    <div className="onboarding-top"><Logo /><Link className="text-link" to="/">Kembali ke aplikasi <ArrowRight size={16} /></Link></div>
+    <div className="onboarding-top"><Logo /><Link className="text-link" to="/">Hari Ini <ArrowRight size={16} /></Link></div>
     <div className="panel onboarding-card">
       <div className="onboarding-progress"><span>Langkah {ready ? 3 : step + 1} dari 3</span><div><motion.i initial={false} animate={{ scaleX: (ready ? 3 : step + 1) / 3 }} transition={quick} /></div></div>
       {ready ? <div className="building-state" role="status"><span className="metric-icon"><CalendarDays size={23} /></span><h1>Program kamu sedang disusun</h1><p>Tempo sedang menyiapkan jadwal menuju garis finis.</p><div className="skeleton skeleton-long" /><div className="skeleton skeleton-short" /><div className="skeleton skeleton-long" /></div>
       : <AnimatePresence initial={false} mode="popLayout" custom={direction}>
         <motion.form className="onboarding-form" key={step} custom={direction} variants={reduced ? undefined : stepsMotion} initial="initial" animate="enter" exit="exit" onSubmit={advance}>
-          <span className="metric-icon"><Icon size={22} /></span><h1>{content.title}<span className="accent-text">.</span></h1><p>{content.detail}</p>
+          <div className="sky-object"><img src={'/welcome/' + ['shoe', 'flag', 'watch'][step] + '.webp'} alt="" /></div><h1>{content.title}<span className="accent-text">.</span></h1><p>{content.detail}</p>
           {step === 0 && <div className="form-fields">
             <label className="field">Nama<input value={name} maxLength={60} required autoComplete="given-name" onChange={event => setName(event.target.value)} placeholder="Nama kamu" /></label>
             <label className="field">Waktu 5 km terakhir (MM:DD)<input value={fiveK} required onChange={event => setFiveK(event.target.value)} /></label>
@@ -91,7 +91,7 @@ export default function Onboarding({ onFinish, reduced, replacing }: { onFinish:
             {replacing && <InlineTip>Program baru akan menggantikan jadwal dan catatan yang tersimpan. Ekspor cadangan di Pengaturan jika ingin menyimpan datamu.</InlineTip>}
           </div>}
           {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="onboarding-actions">{step > 0 && <button type="button" className="button secondary" onClick={() => { setDirection(-1); setError(''); setStep(step - 1) }}><ArrowLeft size={17} /> Kembali</button>}
+          <div className="onboarding-actions">{step > 0 && <button type="button" data-back className="button secondary" onClick={() => { setDirection(-1); setError(''); setStep(step - 1) }}><ArrowLeft size={17} /> Kembali</button>}
             <button className="button primary" type="submit">{step === 2 ? 'Susun program' : 'Lanjut'} <ArrowRight size={17} /></button></div>
         </motion.form>
       </AnimatePresence>}

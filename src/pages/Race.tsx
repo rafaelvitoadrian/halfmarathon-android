@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Flag, Sparkles, Trophy } from 'lucide-react'
+import { ArrowLeft, Sparkles, Trophy } from 'lucide-react'
 import { Counter, Modal } from '../components/ui'
 import { clock, dateLabel, daysBetween, parseClock } from '../domain/date'
 import { type AppData } from '../domain/model'
@@ -41,16 +41,16 @@ export default function Race({ data, today, reduced, onFinish }: {
     <Link to="/" className="text-link"><ArrowLeft size={16} /> Kembali ke Hari Ini</Link>
     <section className="race-screen">
       <span className="race-orb one" /><span className="race-orb two" />
-      <span className="race-icon">{data.raceFinish ? <Trophy size={29} /> : <Flag size={29} />}</span>
+      <span className="sky-object"><img src={data.raceFinish ? '/welcome/medal.webp' : '/welcome/flag.webp'} alt="" /></span>
       <div className="eyebrow">21,1 km · {dateLabel(data.profile.race, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-      <h1>{data.raceFinish ? 'Kamu finis!' : finishAvailable ? 'Hari race' : 'Menuju garis finis'}<span>.</span></h1>
-      {data.raceFinish ? <><strong className="finish-time">{clock(data.raceFinish, true)}</strong><p>{data.raceFinish <= data.profile.cot ? 'Kamu finis dalam batas waktu race.' : 'Kamu sudah menuntaskan jarak half marathon.'}</p></>
+      <h1>{data.raceFinish ? 'Kamu finis!' : finishAvailable ? 'Hari lomba' : 'Menuju garis finis'}<span>.</span></h1>
+      {data.raceFinish ? <><strong className="finish-time">{clock(data.raceFinish, true)}</strong><p>{data.raceFinish <= data.profile.cot ? 'Kamu finis dalam batas waktu lomba.' : 'Kamu sudah menuntaskan jarak half marathon.'}</p></>
       : finishAvailable ? <p>Mulai dengan ritme yang sudah kamu latih. Selamat berlari!</p> : <div className="race-clock">
         {count.map((value, index) => <div key={index}><strong>{String(value).padStart(2, '0')}</strong><small>{labels[index]}</small></div>)}
       </div>}
-      <p className="race-cot">Cut-off time <Counter value={data.profile.cot} reduced={reduced} format={value => clock(value, true)} /></p>
+      <p className="race-cot">Batas waktu <Counter value={data.profile.cot} reduced={reduced} format={value => clock(value, true)} /></p>
       {data.raceFinish ? <Link className="button primary" to="/progres">Lihat pencapaian</Link> : <button className="button primary" disabled={!finishAvailable} onClick={() => setOpen(true)}><Sparkles size={17} /> Saya Finis!</button>}
-      {!finishAvailable && <small className="race-note">Pencatatan finis tersedia mulai hari race.</small>}
+      {!finishAvailable && <small className="race-note">Pencatatan finis tersedia mulai hari lomba.</small>}
     </section>
     {open && <Modal title="Catat waktu finis" close={() => setOpen(false)}>
       <form className="form-fields" onSubmit={finish}><label className="field">Waktu resmi (JJ:MM:DD)<input required value={time} onChange={event => setTime(event.target.value)} placeholder="3:24:00" /></label>

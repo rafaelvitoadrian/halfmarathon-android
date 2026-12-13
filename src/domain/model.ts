@@ -50,6 +50,7 @@ export const appSchema = z.object({
   reducedWeeks: z.array(z.number().int().min(0).max(105)).max(106),
   adaptDismissed: z.string().max(100),
   raceFinish: seconds.nullable(),
+  followSystem: z.boolean().optional(),
   theme: z.enum(['light', 'dark']),
   reduceMotion: z.boolean(),
 }).superRefine((data, ctx) => {

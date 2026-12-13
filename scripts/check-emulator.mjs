@@ -1,0 +1,138 @@
+// Exercise a fresh debug APK on the disposable CI emulator using WebView's debug socket.
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { setTimeout as wait } from 'node:timers/promises'
+import assert from 'node:assert/strict'
+
+const folder = 'test-results/emulator'
+mkdirSync(folder, { recursive: true })
+const pkg = 'id.tempo.halfmarathon'
+const adb = (...args) => execFileSync('adb', args, { timeout: 40000, maxBuffer: 16000000 })
+const shell = (...args) => adb('shell', ...args).toString().trim()
+assert.equal(shell('getprop', 'ro.kernel.qemu'), '1', 'Requires a disposable emulator')
+const screenshot = name => writeFileSync(folder + '/' + name + '.png', adb('exec-out', 'screencap', '-p'))
+async function until(action, description, timeout = 30000) {
+  const deadline = Date.now() + timeout
+  let last
+  while (Date.now() < deadline) {
+    try {
+      const value = await action()
+      if (value) return value
+    } catch (error) { last = error }
+    await wait(300)
+  }
+  throw new Error(description, { cause: last })
+}
+async function openWebView() {
+  const pid = await until(() => shell('pidof', pkg), 'Tempo belum berjalan')
+  adb('forward', 'tcp:9223', 'localabstract:webview_devtools_remote_' + pid)
+  const address = await until(async () => {
+    const pages = await (await fetch('http://127.0.0.1:9223/json/list')).json()
+    return pages.find(p => p.type === 'page')?.webSocketDebuggerUrl
+  }, 'WebView belum tersedia')
+  const socket = new WebSocket(address.replace(/^ws:\/\/[^/]+/, 'ws://127.0.0.1:9223'))
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
+  let id = 0
+  const pending = new Map()
+  socket.onmessage = message => {
+    const response = JSON.parse(message.data)
+    pending.get(response.id)?.(response)
+    pending.delete(response.id)
+  }
+  const evaluate = async expression => {
+    const request = ++id
+    const result = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('WebView timeout')), 8000)
+      pending.set(request, data => { clearTimeout(timer); resolve(data) })
+    })
+    socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
+    const reply = await result
+    if (reply.error || reply.result.exceptionDetails) throw Error(JSON.stringify(reply))
+    return reply.result.result.value
+  }
+  return { socket, evaluate }
+}
+async function run(theme) {
+  shell('pm', 'clear', pkg)
+  shell('cmd', 'uimode', 'night', theme === 'dark' ? 'yes' : 'no')
+  shell('am', 'start', '-W', '-n', pkg + '/.MainActivity')
+  const { socket, evaluate } = await openWebView()
+  const has = selector => until(() => evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')'), selector)
+  const click = async selector => {
+    await has(selector)
+    await evaluate('document.querySelector(' + JSON.stringify(selector) + ').click(); true')
+    await wait(550)
+  }
+  const snap = async (name, selector) => {
+    await has(selector)
+    await wait(700)
+    const state = await evaluate('[document.documentElement.dataset.theme,innerWidth,document.documentElement.scrollWidth]')
+    console.log(theme, name, state)
+    screenshot(theme + '-' + name)
+    assert.equal(state[0], theme)
+    assert(state[2] <= state[1] + 1, 'Konten melebar pada ' + name)
+  }
+  const go = async (route, name, selector) => {
+    await evaluate('location.hash=' + JSON.stringify('#/' + route))
+    await wait(550)
+    await snap(name, selector)
+  }
+  try {
+    await snap('01-sambutan', '.welcome')
+    await has('.welcome[data-glass=true]')
+    await click('.see-demo')
+    await snap('02-hari-ini', '.dashboard')
+    await has('.app-sky[data-glass=true]')
+    await click('.hero-guide')
+    await snap('03-panduan-sesi', '.modal')
+    shell('input', 'keyevent', '4')
+    await until(() => evaluate('!document.querySelector(".modal")'), 'Back menutup dialog')
+    await go('program', '04-program', '.week-list')
+    await click('.library-intro button')
+    await until(() => evaluate('document.querySelector("model-viewer")?.loaded || !!document.querySelector(".strength-figure")'), 'Model atau poster', 45000)
+    await snap('05-kekuatan', '.strength-guide')
+    for (const [i, name] of [[2,'06-pemanasan'], [3,'07-pendinginan']]) {
+      await click('.strength-movements button:nth-child(' + i + ')')
+      await wait(1300)
+      await snap(name, '.strength-guide')
+    }
+    await click('.modal-close')
+    await go('catat', '08-catat', '.log-layout')
+    await click('.history-item')
+    await snap('09-edit', '.log-layout')
+    await go('catat?tes=1', '10-tes', '.log-layout')
+    await go('progres', '11-progres', '.progress-metrics')
+    await evaluate('document.querySelector(".badge-grid").scrollIntoView()')
+    await snap('12-lencana', '.badge-open')
+    await click('.badge-open')
+    await snap('13-selebrasi', '.celebration-modal')
+    await click('.modal-close')
+    await go('pengaturan', '14-pengaturan', '.settings-grid')
+    for (const [selector, name] of [['.backup-card','15-cadangan'],['.training-settings','16-konfigurasi'],['.calculator','17-kalkulator']]) {
+      await evaluate('document.querySelector("' + selector + '").scrollIntoView()')
+      await snap(name, selector)
+    }
+    await go('race', '18-lomba', '.race-screen')
+    await go('onboarding', '19-nama', '.onboarding-form')
+    await evaluate(`const input = document.querySelector('input[autocomplete=given-name]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input, 'Raka'); input.dispatchEvent(new Event('input', { bubbles: true })); true`)
+    await click('.onboarding-actions .primary')
+    await snap('20-tanggal', '.onboarding-form input[type=date]')
+    await click('.onboarding-actions .primary')
+    await snap('21-frekuensi', '.choice-group')
+    shell('input', 'keyevent', '4')
+    await has('.onboarding-form input[type=date]')
+    const journal = JSON.parse(shell('run-as', pkg, 'cat', 'files/tempo-progress.json'))
+    assert(journal.demo && journal.runs.length > 0)
+  } finally { socket.close() }
+}
+try {
+  shell('wm', 'size', '1080x2340')
+  shell('wm', 'density', '420')
+  shell('input', 'keyevent', '82')
+  adb('install', '-r', 'android/app/build/outputs/apk/debug/app-debug.apk')
+  for (const theme of ['light','dark']) await run(theme)
+} catch (error) {
+  screenshot('failure')
+  console.error(shell('logcat', '-d', '-t', '600').split('\n').filter(s => /Capacitor\/Console|AndroidRuntime|chromium|Shader/.test(s)).slice(-30))
+  throw error
+}

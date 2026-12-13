@@ -91,7 +91,7 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
   }
 
   return <div className="page-stack">
-    <header className="page-heading"><div className="eyebrow"><ClipboardPen size={15} /> Jurnal latihan</div><h1>{edit ? 'Edit catatan' : test ? 'Catat tes 5 km' : 'Catat lari'}<span className="accent-text">.</span></h1><p>Simpan jarak, durasi, dan bagaimana rasanya berlari hari ini.</p></header>
+    <header className="page-heading"><div className="eyebrow"><ClipboardPen size={15} /> Jurnal latihan</div><h1>{edit ? 'Edit catatan' : test ? 'Catat tes 5 km' : 'Catat lari'}<span className="accent-text">.</span></h1><p>Bagaimana larimu hari ini?</p></header>
     <div className="log-layout">
       <form className="panel form-panel" onSubmit={submit} onChange={() => setSaved(false)}>
         <SectionTitle title="Detail sesi" note={session ? kindInfo[session.kind] + ' · ' + dateLabel(session.date) : 'Pilih jadwal atau catat lari mandiri.'} />
@@ -113,6 +113,7 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
           <label><input type="checkbox" checked={test} onChange={event => { const checked = event.target.checked; setTest(checked); if (checked) setDistance('5') }} /> Gunakan sebagai tes ulang 5 km</label>
         </div>
         <label className="field">Catatan <small>Opsional</small><textarea value={notes} maxLength={1200} onChange={event => setNotes(event.target.value)} placeholder="Bagaimana perasaanmu saat berlari?" rows={3} /></label>
+        {pain && <InlineTip danger>Jika nyeri bertambah, hentikan latihan dan beri tubuh waktu untuk pulih.</InlineTip>}
         {message && <p className="form-error" role="alert">{message}</p>}
         {saved && <motion.div className="saved-message" role="status" variants={completionMotion} initial="initial" animate="enter"><CheckMark /> Sesi tersimpan.</motion.div>}
         <div className="form-actions"><button className="button primary" type="submit" disabled={saved || saving}><Save size={17} /> {saving ? 'Menyimpan…' : edit ? 'Simpan perubahan' : 'Simpan lari'}</button>
@@ -124,7 +125,7 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
         {[...data.runs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10).map(item => <Link key={item.id} to={'/catat?edit=' + item.id} className="history-item">
           <span className="metric-icon">{item.retest ? <Activity size={17} /> : <Check size={17} />}</span><div><strong>{numberLabel(item.km)} km</strong><small>{dateLabel(item.date)} · {clock(item.seconds / item.km)} menit/km</small></div><strong>{clock(item.seconds)}</strong>
         </Link>)}
-        {pain && <InlineTip danger>Jika nyeri bertambah, hentikan latihan dan beri tubuh waktu untuk pulih.</InlineTip>}
+
       </section>
     </div>
   </div>

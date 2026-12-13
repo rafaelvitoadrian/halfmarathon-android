@@ -27,7 +27,7 @@ export default function Program({ data, weeks, today, reduced, onChange }: {
   const filtered = weeks.filter(week => phase === 'all' || phase === week.phase)
 
   return <div className="page-stack">
-    <header className="page-heading"><div className="eyebrow"><Layers3 size={15} /> {weeks.length} minggu latihan</div><h1>Program latihan<span className="accent-text">.</span></h1><p>Lihat jadwal per minggu atau fokus pada satu fase.</p></header>
+    <header className="page-heading"><div className="eyebrow"><Layers3 size={15} /> {weeks.length} minggu latihan</div><h1>Program latihan<span className="accent-text">.</span></h1><p>Pilih fase untuk melihat jadwalnya.</p></header>
     <div className="phase-grid">
       {phases.map((key, index) => {
         const group = weeks.filter(week => week.phase === key)
@@ -37,9 +37,9 @@ export default function Program({ data, weeks, today, reduced, onChange }: {
         </motion.button>
       })}
     </div>
-    <section className="panel form-panel">
+    <section className="panel form-panel library-intro"><img src="/welcome/watch.webp" alt="" width="64" height="64" />
       <h2>Panduan gerakan 360°</h2>
-      <p>Latihan kekuatan, pemanasan sebelum lari, dan pendinginan setelah lari.</p>
+      <p>8 latihan kekuatan, 3 pemanasan, dan 2 pendinginan.</p>
       <button className="button secondary" onClick={() => setLibraryOpen(true)}>Buka panduan gerakan</button>
     </section>
     <section className="page-stack compact">

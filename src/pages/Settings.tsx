@@ -15,8 +15,8 @@ export type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export default function Settings({ data, weeks, onChange, install, installed }: {
-  data: AppData; weeks: Week[]; onChange: (data: AppData) => Promise<boolean>; install?: () => void; installed: boolean
+export default function Settings({ theme, data, weeks, onChange, install, installed }: {
+  theme: AppData['theme']; data: AppData; weeks: Week[]; onChange: (data: AppData) => Promise<boolean>; install?: () => void; installed: boolean
 }) {
   const [backup, setBackup] = useState<AppData | null>(null)
   const [status, setStatus] = useState('')
@@ -98,7 +98,7 @@ export default function Settings({ data, weeks, onChange, install, installed }: 
   }
 
   return <div className="page-stack">
-    <header className="page-heading"><div className="eyebrow"><Settings2 size={15} /> Preferensi aplikasi</div><h1>Pengaturan<span className="accent-text">.</span></h1><p>Kelola profil, tampilan, dan cadangan latihanmu.</p></header>
+    <header className="page-heading"><div className="eyebrow"><Settings2 size={15} /> Tempo</div><h1>Pengaturan<span className="accent-text">.</span></h1><p>Profil, tampilan, dan cadangan latihan.</p></header>
     <div className="settings-grid">
       <section className="panel settings-card">
         <SectionTitle title="Profil latihan"><span className="metric-icon"><UserRound size={20} /></span></SectionTitle>
@@ -113,7 +113,8 @@ export default function Settings({ data, weeks, onChange, install, installed }: 
       </section>
       <section className="panel settings-card">
         <SectionTitle title="Tampilan" />
-        <label className="setting-row"><Moon size={20} /><span><strong>Mode gelap</strong><small>Kurangi cahaya layar.</small></span><input type="checkbox" role="switch" checked={data.theme === 'dark'} onChange={event => onChange({ ...data, theme: event.target.checked ? 'dark' : 'light' })} /></label>
+        <label className="setting-row"><MonitorSmartphone size={20} /><span><strong>Ikuti tema perangkat</strong><small>Sesuaikan tampilan saat tema Android berubah.</small></span><input type="checkbox" role="switch" checked={Boolean(data.followSystem)} onChange={event => onChange({ ...data, theme, followSystem: event.target.checked })} /></label>
+        <label className="setting-row"><Moon size={20} /><span><strong>Mode gelap</strong><small>Pilih tema secara manual.</small></span><input type="checkbox" role="switch" checked={theme === 'dark'} onChange={event => onChange({ ...data, followSystem: false, theme: event.target.checked ? 'dark' : 'light' })} /></label>
         <label className="setting-row"><Waves size={20} /><span><strong>Kurangi animasi</strong><small>Matikan confetti, efek pantul, dan gerak berulang.</small></span><input type="checkbox" role="switch" checked={data.reduceMotion} onChange={event => onChange({ ...data, reduceMotion: event.target.checked })} /></label>
         {!android && <><div className="setting-row"><MonitorSmartphone size={20} /><span><strong>Pasang aplikasi</strong><small>{installed ? 'Tempo sudah terpasang.' : 'Pasang Tempo ke layar utama untuk akses cepat.'}</small></span></div>
         {install ? <button className="button secondary small" onClick={install}>Pasang Tempo</button> : !installed && <p className="field-hint">Di Safari iPhone, ketuk Bagikan lalu Tambahkan ke Layar Utama. Di browser lain, gunakan opsi pasang di menu browser jika tersedia.</p>}</>}

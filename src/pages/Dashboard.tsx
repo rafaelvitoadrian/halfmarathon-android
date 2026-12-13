@@ -9,7 +9,7 @@ import { adaptation, isDone, recentPain, runsFor, trainingStreak, weekForDate } 
 import { CheckMark, Counter, InlineTip, Modal, paceLabel, SectionTitle, SessionDetails, WeekRing } from '../components/ui'
 import { useState } from 'react'
 import { trainingRules } from '../domain/config'
-import runner from '../assets/runner.webp'
+
 
 export default function Dashboard({ data, weeks, today, reduced, onChange, celebrateDemo }: {
   data: AppData; weeks: Week[]; today: string; reduced: boolean; onChange: (next: AppData) => void; celebrateDemo: () => void
@@ -38,7 +38,7 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
   return <motion.div variants={reduced ? undefined : staggerMotion} initial="initial" animate="enter" className="dashboard">
     <motion.div variants={reduced ? undefined : cardMotion} className="dashboard-heading">
       <div><div className="eyebrow"><CalendarDays size={15} /> {dateLabel(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
-      <h1>Halo, {data.profile.name.split(' ')[0]}<span className="accent-text">.</span></h1><p>Langkah kecil hari ini, garis finis nanti.</p></div>
+      <h1>Halo, {data.profile.name.split(' ')[0]}<span className="accent-text">.</span></h1></div>
       <Link className="button secondary desktop-action" to="/program"><CalendarDays size={17} /> Lihat program</Link>
     </motion.div>
 
@@ -54,35 +54,41 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
     </InlineTip>}
 
     <motion.section variants={reduced ? undefined : cardMotion} className="hero" aria-labelledby="hero-title">
-      <img className="hero-photo" src={runner} alt="" width={1536} height={1024} fetchPriority="high" />
+
       <div className="hero-inner">
-        <div className="hero-label"><i /> {completed ? 'SESI SELESAI' : todaySession ? 'LATIHAN HARI INI' : 'HARI PEMULIHAN'}</div>
+        <div className="hero-heading">
+        <div>
+        <div className="hero-label"><i /> {completed ? 'Sesi selesai' : todaySession ? 'Latihan hari ini' : 'Pemulihan'}</div>
         <h2 id="hero-title">{todaySession ? kindInfo[todaySession.kind] : after ? 'Perjalananmu tercatat' : 'Waktunya pulih'}</h2>
+        <div className="hero-phase">{phase.name} · Minggu {week.index + 1}/{weeks.length}</div>
+        </div>
+        <div className="sky-object"><img src={'/welcome/' + (completed || after ? 'medal' : todayRun?.kind === 'race' ? 'flag' : todayRun ? 'shoe' : 'watch') + '.webp'} alt="" /></div>
+        </div>
         <p>{completed ? 'Satu langkah lebih dekat ke garis finis.' : todayRun?.kind === 'race' ? 'Hari yang kamu tunggu akhirnya tiba.'
-          : todayRun ? 'Bangun daya tahan dengan ritme santai.' : todayStrength ? 'Latihan opsional · ' + todayStrength.minutes + ' menit.' : nextRun ? 'Isi ulang energi untuk latihan berikutnya.' : 'Lihat kembali progres yang sudah kamu buat.'}</p>
+          : todayRun ? 'Ikuti panduan sesi dan perhatikan napasmu.' : todayStrength ? 'Latihan opsional · ' + todayStrength.minutes + ' menit.' : nextRun ? 'Lari berikutnya pada ' + dateLabel(nextRun.date, { weekday: 'long', day: 'numeric', month: 'long' }) + '.' : 'Lihat kembali progres yang sudah kamu buat.'}</p>
         {heroSession && !todayStrength && <div className="hero-stats">
           <span><Route size={16} /> {oneDecimal(heroSession.km)} km</span><span><Gauge size={16} /> {paceLabel(data, heroSession)}</span>
         </div>}
         <div className="hero-actions">
           <Link className="button primary" to={todayRun?.kind === 'race' ? '/race' : todayRun && !completed ? '/catat?sesi=' + todayRun.id : todayStrength ? '/program?kekuatan=' + todayStrength.id : '/program'}>
-            {completed ? <CheckMark /> : <Play size={16} />} {todayRun?.kind === 'race' ? 'Buka layar race' : todayRun && !completed ? 'Mulai latihan' : todayStrength ? 'Lihat gerakan' : 'Lihat jadwal'}
+            {completed ? <CheckMark /> : <Play size={16} />} {todayRun?.kind === 'race' ? 'Buka layar race' : todayRun && !completed ? 'Catat lari' : todayStrength ? 'Lihat gerakan' : 'Lihat jadwal'}
           </Link>
           {heroSession && !todayStrength && <button className="hero-guide" onClick={() => setGuide(true)}>Lihat panduan <ChevronRight size={16} /></button>}
         </div>
       </div>
-      <div className="hero-badge"><span>{phase.subtitle}</span> <b>·</b> Minggu {week.index + 1} / {weeks.length}</div>
+
     </motion.section>
 
     <motion.section variants={reduced ? undefined : cardMotion} className="summary-section">
       <SectionTitle title="Ringkasan latihan"><Link className="text-link" to="/progres">Lihat progres <ArrowUpRight size={16} /></Link></SectionTitle>
       <div className="metric-grid">
-        <Link className="metric-card panel" to="/race"><div className="metric-top"><span className="metric-icon"><Flag size={19} /></span><span>Menuju race</span></div>
+        <Link className="metric-card panel" to="/race"><div className="metric-top"><span className="metric-icon"><Flag size={19} /></span><span>Menuju lomba</span></div>
           <div className="metric-number"><Counter value={days} reduced={reduced} format={value => numberLabel(Math.round(value), 0)} /> <small>hari</small></div>
           <p>{dateLabel(data.profile.race, { day: 'numeric', month: 'long', year: 'numeric' })}</p></Link>
-        <Link className="metric-card panel" to="/program"><div className="metric-top"><span className="metric-icon"><CalendarDays size={19} /></span><span>Progres minggu ini</span></div>
+        <Link className="metric-card panel" to="/program"><div className="metric-top"><span className="metric-icon"><CalendarDays size={19} /></span><span>Minggu ini</span></div>
           <div className="metric-number metric-split">{done}<span className="fraction">/{total}</span> <small>sesi</small><WeekRing ratio={done / total} reduced={reduced} /></div>
           <p>Minggu {week.index + 1} dari {weeks.length}</p></Link>
-        <Link className="metric-card panel" to="/progres"><div className="metric-top"><span className="metric-icon"><Flame size={20} className={streak ? 'fire-pulse' : undefined} /></span><span>Streak latihan</span></div>
+        <Link className="metric-card panel" to="/progres"><div className="metric-top"><span className="metric-icon"><Flame size={20} className={streak ? 'fire-pulse' : undefined} /></span><span>Minggu beruntun</span></div>
           <div className="metric-number"><Counter value={streak} reduced={reduced} format={value => String(Math.round(value))} /> <small>minggu</small></div>
           <p>{streak ? 'Pertahankan ritmemu!' : 'Mulai dari satu sesi.'}</p></Link>
         <Link className="metric-card panel" to="/progres"><div className="metric-top"><span className="metric-icon"><Route size={19} /></span><span>Total jarak</span></div>
@@ -114,7 +120,7 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
         <Link className="text-link" to="/progres">Lihat analisis <ArrowUpRight size={15} /></Link>
       </section>
     </motion.div>
-    {data.demo && <motion.div variants={cardMotion} className="demo-footer"><p>Jelajahi Tempo dengan contoh latihan dan pencapaian Raka.</p><button className="text-link" onClick={celebrateDemo}>Coba selebrasi badge <ArrowUpRight size={15} /></button><Link className="button secondary small" to="/onboarding">Buat program saya</Link></motion.div>}
+    {data.demo && <motion.div variants={cardMotion} className="demo-footer"><p>Jelajahi Tempo dengan contoh latihan dan pencapaian Raka.</p><button className="text-link" onClick={celebrateDemo}>Coba selebrasi <ArrowUpRight size={15} /></button><Link className="button secondary small" to="/onboarding">Buat program saya</Link></motion.div>}
     {guide && heroSession && <Modal title={kindInfo[heroSession.kind]} close={() => setGuide(false)}><SessionDetails session={heroSession} data={data} /></Modal>}
     {completed && <motion.span className="sr-only" variants={completionMotion} initial="initial" animate="enter">Sesi selesai.</motion.span>}
   </motion.div>

@@ -5,10 +5,10 @@ import { defaultTraining, trainingRules, type TrainingConfig } from './config'
 
 export const STORAGE_KEY = 'tempo-half-marathon-v1'
 
-export function emptyData(profile: Profile, preferences?: Pick<AppData, 'theme' | 'reduceMotion'>): AppData {
+export function emptyData(profile: Profile, preferences?: Pick<AppData, 'theme' | 'reduceMotion' | 'followSystem'>): AppData {
   return {
     version: 1, demo: false, profile, training: defaultTraining, runs: [], tests: [], skipped: [], restarts: [], reducedWeeks: [],
-    adaptDismissed: '', raceFinish: null, theme: preferences?.theme ?? 'light', reduceMotion: preferences?.reduceMotion ?? false,
+    adaptDismissed: '', raceFinish: null, followSystem: preferences?.followSystem ?? true, theme: preferences?.theme ?? 'light', reduceMotion: preferences?.reduceMotion ?? false,
   }
 }
 

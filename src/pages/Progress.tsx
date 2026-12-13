@@ -37,7 +37,7 @@ export default function Progress({ data, weeks, today, reduced, previewBadge }: 
   const TrendIcon = trend > 0 ? ArrowUp : ArrowDown
 
   return <div className="page-stack">
-    <header className="page-heading"><div className="eyebrow"><ChartNoAxesCombined size={15} /> Perjalanan latihan</div><h1>Progresmu<span className="accent-text">.</span></h1><p>Lihat jarak, perubahan pace, dan pencapaianmu.</p></header>
+    <header className="page-heading"><div className="eyebrow"><ChartNoAxesCombined size={15} /> Perjalanan latihan</div><h1>Progresmu<span className="accent-text">.</span></h1><p>Jarak, pace, dan perkiraan waktu finis.</p></header>
     <div className="progress-metrics">
       <div className="panel metric-card"><div className="metric-top"><span className="metric-icon"><Route size={19} /></span><span>Total jarak</span></div><div className="metric-number"><Counter value={total} format={oneDecimal} reduced={reduced} /> <small>km</small></div><p>Sejak awal program</p></div>
       <div className="panel metric-card"><div className="metric-top"><span className="metric-icon"><Flag size={19} /></span><span>Sesi terjauh</span></div><div className="metric-number"><Counter value={long} format={oneDecimal} reduced={reduced} /> <small>km</small></div><p>Jarak dalam satu sesi</p></div>
@@ -72,7 +72,7 @@ export default function Progress({ data, weeks, today, reduced, previewBadge }: 
       <span className="metric-icon"><Gauge size={20} /></span><div><h2>Tes ulang 5 km</h2><p>{tests[0] ? 'Tes terakhir ' + dateLabel(tests[0].date) + ' · ' + clock(tests[0].seconds) : 'Gunakan tes terjadwal untuk memperbarui zona pace dan prediksi finis.'}</p><small>Prediksi menggunakan rumus Riegel. Kondisi race dapat memengaruhi waktu finis.</small></div>
       <Link className="button secondary" to="/catat?tes=1">Catat tes <ArrowUpRight size={16} /></Link>
     </section>
-    <section className="page-stack compact"><SectionTitle title="Pencapaian" note={unlocked.size + ' dari ' + badges.length + ' badge terbuka'} />
+    <section className="page-stack compact"><SectionTitle title="Pencapaian" note={unlocked.size + ' dari ' + badges.length + ' lencana terbuka'} />
       <div className="badge-grid">
         {badges.map(badge => {
           const Icon = achievementIcons[badge.icon as keyof typeof achievementIcons]

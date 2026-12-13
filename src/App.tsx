@@ -1,14 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, HashRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { Sparkles, Trophy } from 'lucide-react'
+import { useSystemDark } from './components/Sky'
 import { confettiOptions, cssMotion, pageMotion } from './animation'
 import { Modal, Shell } from './components/ui'
 import { todayISO } from './domain/date'
 import { appSchema, DEMO_TODAY, phaseInfo, type AppData, type Profile, type Run } from './domain/model'
 import { generatePlan } from './domain/plan'
 import { badges, earned, emptyData, loadData, saveRun, sessionFor, STORAGE_KEY, weekDone, weekForDate } from './domain/state'
+import Welcome from './pages/Welcome'
 import Dashboard from './pages/Dashboard'
 import Log from './pages/Log'
 import Onboarding from './pages/Onboarding'
@@ -84,13 +85,16 @@ function RoutesView({ journal }: { journal?: Journal }) {
     return () => window.removeEventListener('storage', syncStorage)
   }, [setData])
 
-  useEffect(() => {
-    if (android) androidTheme(data.theme)
-    document.documentElement.dataset.theme = data.theme
+  const welcome = location.pathname === '/selamat-datang'
+  const systemDark = useSystemDark()
+  const theme = welcome || data.followSystem ? (systemDark ? 'dark' : 'light') : data.theme
+  useLayoutEffect(() => {
+    if (android) androidTheme(theme)
+    document.documentElement.dataset.theme = theme
     document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', data.theme === 'dark' ? '#191816' : '#f8f7f4')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#060b19' : '#cde7ff')
 
-  }, [data.theme, reduced])
+  }, [theme, reduced])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -179,11 +183,12 @@ function RoutesView({ journal }: { journal?: Journal }) {
       <motion.div key={location.pathname} variants={reduced ? undefined : pageMotion} initial="initial" animate="enter" exit="exit" className="route-content">
         <Suspense fallback={<div className="panel skeleton-panel" role="status" aria-label="Memuat halaman"><div className="skeleton skeleton-short" /><div className="skeleton skeleton-long" /><div className="skeleton skeleton-long" /></div>}>
           <Routes location={location}>
+            <Route path="/selamat-datang" element={data.demo ? <Welcome reduced={reduced} /> : <Navigate to="/" replace />} />
             <Route index element={<Dashboard data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
             <Route path="/program" element={<Program data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} />} />
             <Route path="/catat" element={<Log data={data} weeks={weeks} today={today} onSave={record} />} />
             <Route path="/progres" element={<Progress data={data} weeks={weeks} today={today} reduced={reduced} previewBadge={badgePreview} />} />
-            <Route path="/pengaturan" element={<Settings data={data} weeks={weeks} onChange={setData} install={onInstall} installed={installed} />} />
+            <Route path="/pengaturan" element={<Settings theme={theme} data={data} weeks={weeks} onChange={setData} install={onInstall} installed={installed} />} />
             <Route path="/race" element={<Race data={data} today={today} reduced={reduced} onFinish={recordFinish} />} />
             <Route path="/onboarding" element={<Onboarding onFinish={finishOnboarding} reduced={reduced} replacing={!data.demo} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -194,12 +199,12 @@ function RoutesView({ journal }: { journal?: Journal }) {
   </>
   return <MotionConfig reducedMotion={reduced ? 'always' : 'never'} transition={reduced ? { duration: 0 } : undefined}>
     <style>{cssMotion}</style>
-    {onboarding ? page : <Shell data={data} reduced={reduced} onTheme={() => setData(current => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}>{page}</Shell>}
+    {onboarding || welcome ? page : <Shell data={data} theme={theme} reduced={reduced} onTheme={() => setData(current => ({ ...current, followSystem: false, theme: theme === 'dark' ? 'light' : 'dark' }))}>{page}</Shell>}
     {celebration && <Modal title={celebration.title} close={() => setCelebration(null)} celebration>
-      <div className="celebration-icon"><Trophy size={38} /><Sparkles size={25} /></div>
+      <img className="prize" src="/welcome/medal.webp" width="100" height="100" alt="" />
       {celebration.details.length > 1 && <ul>{celebration.details.map(item => <li key={item}>{item}</li>)}</ul>}
       {celebration.details.length === 1 && celebration.details[0] !== celebration.title && <p>{celebration.details[0]}</p>}
-      <div className="form-actions"><button className="button primary" onClick={() => setCelebration(null)}>Lanjutkan</button><Link className="text-link" to="/progres" onClick={() => setCelebration(null)}>Lihat badge</Link></div>
+      <div className="form-actions"><button className="button primary" onClick={() => setCelebration(null)}>Lanjutkan</button><Link className="text-link" to="/progres" onClick={() => setCelebration(null)}>Lihat pencapaian</Link></div>
     </Modal>}
   </MotionConfig>
 }
