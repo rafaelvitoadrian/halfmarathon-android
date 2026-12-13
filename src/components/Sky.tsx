@@ -2,11 +2,27 @@ import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react
 import { android, SkyGlass } from '../android'
 
 const darkMode = matchMedia('(prefers-color-scheme: dark)')
-function subscribe(sync: () => void) {
-  darkMode.addEventListener('change', sync)
-  return () => darkMode.removeEventListener('change', sync)
+let androidDark: boolean | undefined
+const listeners = new Set<() => void>()
+export async function connectSystemTheme() {
+  const apply = ({ dark }: { dark: boolean }) => {
+    if (typeof dark !== 'boolean' || androidDark === dark) return
+    androidDark = dark
+    listeners.forEach(sync => sync())
+  }
+  // One subscription per WebView, including while the app is backgrounded.
+  void SkyGlass.addListener('systemThemeChange', apply).catch(() => {})
+  apply(await SkyGlass.systemTheme())
 }
-export const useSystemDark = () => useSyncExternalStore(subscribe, () => darkMode.matches)
+function subscribe(sync: () => void) {
+  listeners.add(sync)
+  darkMode.addEventListener('change', sync)
+  return () => {
+    listeners.delete(sync)
+    darkMode.removeEventListener('change', sync)
+  }
+}
+export const useSystemDark = () => useSyncExternalStore(subscribe, () => androidDark ?? darkMode.matches)
 
 // The navigation capsule stays fixed. Only the welcome lens needs scroll updates.
 export function useLens(dark: boolean, lens?: RefObject<HTMLElement | null>) {

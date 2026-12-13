@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { type PluginListenerHandle, Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { App as NativeApp } from '@capacitor/app'
 import { journalWriter, parseJournal } from './domain/journal'
 import { type AppData } from './domain/model'
@@ -62,6 +62,8 @@ export function attachAndroidBack() {
 }
 
 export const SkyGlass = registerPlugin<{
+  systemTheme(): Promise<{ dark: boolean }>
+  addListener(name: 'systemThemeChange', callback: (event: { dark: boolean }) => void): Promise<PluginListenerHandle>
   show(options: { dark: boolean; x: number; y: number; radius: number; halfWidth: number }): Promise<{ active: boolean }>
   hide(): Promise<void>
 }>('SkyGlass')

@@ -1,6 +1,7 @@
 package id.tempo.halfmarathon;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
@@ -28,6 +29,21 @@ import java.io.InputStream;
 public class SkyGlassPlugin extends Plugin {
     private View sky;
     private volatile Boolean night;
+
+    private JSObject mode(Configuration config) {
+        return new JSObject().put("dark",
+            (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+    }
+
+    @PluginMethod
+    public void systemTheme(PluginCall call) {
+        call.resolve(mode(getContext().getResources().getConfiguration()));
+    }
+
+    @Override
+    protected void handleOnConfigurationChanged(Configuration config) {
+        notifyListeners("systemThemeChange", mode(config));
+    }
 
     @PluginMethod
     public void show(PluginCall call) {

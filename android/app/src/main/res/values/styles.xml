@@ -4,6 +4,11 @@
         <item name="android:windowBackground">@color/tempo_surface</item>
         <item name="colorAccent">@color/ic_launcher_background</item>
     </style>
+    <!-- BridgeActivity applies this named theme while inflating the WebView. -->
+    <style name="AppTheme.NoActionBar" parent="AppTheme">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/tempo_surface</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>

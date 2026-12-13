@@ -37,9 +37,10 @@ test('instalasi Android baru dapat membuka demo, jurnal yang ada langsung ke ber
       androidBridge: {},
       Capacitor: {
         PluginHeaders: Object.entries({
-          TempoJournal: ['read', 'save'], SystemBars: ['setStyle'], SkyGlass: ['show', 'hide'],
-        }).map(([name, methods]) => ({ name, methods: methods.map(name => ({ name, rtype: 'promise' })) })),
+          TempoJournal: ['read', 'save'], SystemBars: ['setStyle'], SkyGlass: ['show', 'hide', 'systemTheme', 'addListener'], App: ['addListener'],
+        }).map(([name, methods]) => ({ name, methods: methods.map(name => ({ name, rtype: name === 'addListener' ? 'callback' : 'promise' })) })),
         nativePromise: async (plugin: string, method: string, args: { text: string }) => {
+          if (plugin === 'SkyGlass' && method === 'systemTheme') return { dark: true }
           if (plugin === 'TempoJournal' && method === 'read') {
             const text = localStorage.getItem('test-journal')
             return text ? { text } : undefined
@@ -47,12 +48,18 @@ test('instalasi Android baru dapat membuka demo, jurnal yang ada langsung ke ber
           if (plugin === 'TempoJournal' && method === 'save') localStorage.setItem('test-journal', args.text)
           return { active: false }
         },
-        nativeCallback: () => 'test',
+        nativeCallback: (plugin: string, _method: string, _args: unknown, callback: (value: { dark: boolean }) => void) => {
+          if (plugin === 'SkyGlass') window.addEventListener('test-day', () => callback({ dark: false }))
+          return 'test'
+        },
       },
     })
   })
   await page.goto('/')
   await expect(page.locator('.welcome')).toHaveAttribute('data-glass', 'false')
+  await expect(page.locator('.welcome')).toHaveAttribute('data-sky', 'night')
+  await page.evaluate(() => window.dispatchEvent(new Event('test-day')))
+  await expect(page.locator('.welcome')).toHaveAttribute('data-sky', 'day')
   const original = await page.evaluate(() => localStorage.getItem('test-journal'))
   expect(original).toBeTruthy()
   await page.getByRole('link', { name: 'Lihat contoh program' }).click()
