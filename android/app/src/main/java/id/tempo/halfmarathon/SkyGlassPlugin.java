@@ -28,7 +28,10 @@ import java.io.InputStream;
 @CapacitorPlugin(name = "SkyGlass")
 public class SkyGlassPlugin extends Plugin {
     private View sky;
-    private volatile Boolean night;
+    // Only the serial Capacitor plugin thread reads/writes the one-image cache.
+    // A queued hide() can remove a view before show() runs on the UI thread.
+    private Bitmap cachedImage;
+    private boolean cachedDark;
 
     private JSObject mode(Configuration config) {
         return new JSObject().put("dark",
@@ -52,16 +55,16 @@ public class SkyGlassPlugin extends Plugin {
             return;
         }
         boolean dark = Boolean.TRUE.equals(call.getBoolean("dark"));
-        Bitmap bitmap = null;
-        if (!Boolean.valueOf(dark).equals(night)) {
+        if (cachedImage == null || cachedDark != dark) {
             String asset = dark ? "public/welcome/night.webp" : "public/welcome/day.webp";
             try (InputStream stream = getContext().getAssets().open(asset)) {
-                bitmap = BitmapFactory.decodeStream(stream);
+                cachedImage = BitmapFactory.decodeStream(stream);
+                cachedDark = dark;
             } catch (IOException ignored) {
-                // The WebView keeps its own background when native rendering is unavailable.
+                cachedImage = null;
             }
         }
-        Bitmap image = bitmap;
+        Bitmap image = cachedImage;
         getActivity().runOnUiThread(() -> {
             WebView web = getBridge().getWebView();
             if (!web.isHardwareAccelerated() || !(web.getParent() instanceof ViewGroup parent)) {
@@ -69,13 +72,14 @@ public class SkyGlassPlugin extends Plugin {
                 return;
             }
             try {
-                if (image != null) {
+                if (image == null) {
+                    removeSky();
+                } else if (!(sky instanceof LensView current) || current.image != image) {
                     removeSky();
                     sky = new LensView(getContext(), image);
                     parent.addView(sky, parent.indexOfChild(web),
                         new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                     web.setBackgroundColor(Color.TRANSPARENT);
-                    night = dark;
                 }
                 if (sky instanceof LensView lens) {
                     lens.place(call.getFloat("x", .5f), call.getFloat("y", .35f), call.getFloat("radius", .28f), call.getFloat("halfWidth", 0f));
@@ -83,7 +87,7 @@ public class SkyGlassPlugin extends Plugin {
             } catch (RuntimeException unavailable) {
                 removeSky();
             }
-            call.resolve(new JSObject().put("active", sky != null && Boolean.valueOf(dark).equals(night)));
+            call.resolve(new JSObject().put("active", sky != null));
         });
     }
 
@@ -98,7 +102,6 @@ public class SkyGlassPlugin extends Plugin {
     private void removeSky() {
         if (sky != null && sky.getParent() instanceof ViewGroup parent) parent.removeView(sky);
         sky = null;
-        night = null;
     }
 
     @RequiresApi(33)

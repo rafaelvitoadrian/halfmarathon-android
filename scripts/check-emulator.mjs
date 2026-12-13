@@ -95,6 +95,13 @@ async function run(theme) {
     await snap('01-sambutan', '.welcome[data-glass=true]')
     await click('.see-demo')
     await snap('02-hari-ini', '.app-sky[data-glass=true]')
+    // Repeated same-theme transitions queue hide and show on separate threads.
+    for (let i = 0; i < 3; i++) {
+      await evaluate('location.hash = "#/selamat-datang"')
+      await has('.welcome[data-glass=true]')
+      await click('.see-demo')
+      await has('.app-sky[data-glass=true]')
+    }
     const readJournal = () => JSON.parse(shell('run-as', pkg, 'cat', 'files/tempo-progress.json'))
     const original = readJournal()
     await click('.hero .session-check input')
