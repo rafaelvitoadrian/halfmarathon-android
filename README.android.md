@@ -4,9 +4,11 @@ APK Tempo memuat seluruh aplikasi di perangkat. Jadwal latihan, animasi kekuatan
 
 ## Pasang dan pindahkan progres
 
-Versi 1.2.0 menambahkan lima model Blender animasi yang dapat diputar 360° tanpa jaringan. Buka Program → Lihat gerakan, geser model atau gunakan tombol sudut pandang. Cubit untuk zoom. Penggeser tahap gerakan tetap dapat digunakan saat mode minim gerak aktif. Aset GLB dan renderer berada di APK; tidak menggunakan CDN.
+Tempo 1.5.0 mengikuti tema perangkat saat pertama dibuka. Anda juga bisa memilih tema di Pengaturan. [Lihat galeri tampilan terang dan gelap](docs/layar/README.md) dan [laporan desain serta pengujian](docs/android-redesign.md).
 
-Pasang APK pembaruan di atas versi lama dengan identitas penandatangan yang sama untuk mempertahankan progres privat. Uji otomatis mencakup Chromium WebGL, unit test Android, dan lint; belum merupakan uji pada Galaxy S24 Ultra fisik.
+Di **Program → Buka panduan gerakan**, pilih salah satu dari delapan latihan kekuatan, tiga pemanasan, dan dua pendinginan. Geser model untuk memutar, cubit untuk memperbesar, atau ketuk tombol sudut pandang. Penggeser tahap gerakan tetap tersedia saat pengurangan animasi aktif. Semua model dan gambar tersimpan di APK.
+
+Ekspor JSON sebelum memperbarui. Pasang APK di atas versi lama dengan identitas penandatangan yang sama agar progres privat tetap tersimpan.
 
 1. Buka APK di ponsel. Jika Android meminta izin memasang aplikasi dari sumber tersebut, izinkan pemasangan untuk browser atau aplikasi pengelola berkas yang membuka APK.
 2. Jika Anda sudah memakai Tempo versi web, buka **Pengaturan → Ekspor JSON** di web. Pindahkan file itu ke ponsel.
@@ -38,6 +40,6 @@ Untuk memasang build debug pada emulator atau perangkat yang sudah tersambung me
 
 ## Rilis dari GitHub Actions
 
-Workflow **Uji dan build Android** menjalankan unit test, lint, serta build APK debug dan APK rilis pada perubahan `main`, pull request, dan tag versi. Unduh artefak `tempo-android-unsigned` dari build yang lulus untuk menandatangani APK dengan keystore Tempo. Buat draft GitHub Release untuk tag itu dan simpan APK bertanda tangan di akar cabang privat sementara `release-assets/vX.Y.Z` dengan nama `Tempo-Android-vX.Y.Z.apk`.
+Workflow **Uji dan build Android** menjalankan unit test, lint, serta build APK debug dan APK rilis pada perubahan `main`, pull request, dan tag versi. Pemeriksaan antarmuka dijalankan di Chromium dan emulator Android 15. Lihat artefak `layar-android-15` untuk memeriksa kedua tema. Unduh artefak `tempo-android-unsigned` dari build yang lulus untuk menandatangani APK dengan keystore Tempo. Buat draft GitHub Release untuk tag itu dan simpan APK bertanda tangan di akar cabang privat sementara `release-assets/vX.Y.Z` dengan nama `Tempo-Android-vX.Y.Z.apk`.
 
 Jalankan workflow **Terbitkan APK Tempo** dengan tag versi dan ID build. Workflow mencocokkan tag dengan commit build, memverifikasi sertifikat dan isi APK terhadap artefak CI, lalu mengunggah APK dan menerbitkan draft sebagai release terbaru. Hapus cabang sementara setelah rilis berhasil. Penandatanganan dilakukan di lingkungan yang menyimpan keystore agar kunci tetap berada di luar repositori.
