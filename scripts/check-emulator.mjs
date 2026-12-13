@@ -35,7 +35,11 @@ async function openWebView() {
     return pages.find(p => p.type === 'page' && p.url.startsWith('https://localhost'))?.webSocketDebuggerUrl
   }, 'WebView belum tersedia')
   const socket = new WebSocket(address.replace(/^ws:\/\/[^/]+/, 'ws://127.0.0.1:9223'))
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('WebView socket closed')), 45000)
+    socket.onopen = () => { clearTimeout(timeout); resolve() }
+    socket.onerror = reject
+  })
   let id = 0
   const pending = new Map()
   socket.onmessage = message => {
@@ -61,8 +65,8 @@ async function run(theme) {
   shell('cmd', 'uimode', 'night', theme === 'dark' ? 'yes' : 'no')
   await wait(3500)
   console.log('Requested mode', theme, shell('cmd','uimode','night'))
-  shell('am', 'start', '-W', '-n', pkg + '/.MainActivity')
-  await wait(12000)
+  console.log(shell('am', 'start', '-n', pkg + '/.MainActivity'))
+  await wait(7500)
   const { socket, evaluate } = await openWebView()
   console.log('WebView ready', await evaluate('[document.readyState,location.hash,document.documentElement.dataset.theme,document.body.innerText.slice(0,120)]'))
   const has = selector => until(() => evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')'), selector)
@@ -134,19 +138,22 @@ async function run(theme) {
   } finally { socket.close() }
 }
 try {
-  await wait(15000)
+  await wait(20000)
   shell('wm', 'size', '720x1560')
   shell('wm', 'density', '280')
   await wait(8000)
   shell('input', 'keyevent', '224')
   shell('wm', 'dismiss-keyguard')
-  shell('svc', 'power', 'stayon', 'true')
+  shell('settings', 'put', 'system', 'screen_off_timeout', '1800000')
   console.log('AVD', shell('wm','size'), shell('wm','density'))
   adb('install', '-r', 'android/app/build/outputs/apk/debug/app-debug.apk')
   for (const theme of ['light','dark']) await run(theme)
 } catch (error) {
-  console.error('Process', shell('pidof', pkg), shell('dumpsys', 'window').split('\n').filter(line => line.includes('mCurrentFocus')))
-  screenshot('failure')
+  console.error(error)
+  try {
+    console.error(shell('dumpsys', 'window').split('\n').filter(line => line.includes('mCurrentFocus')))
+  } catch { console.error('Emulator unavailable') }
+  try { screenshot('failure') } catch { console.error('Cannot capture emulator') }
   console.log(shell('logcat','-d','-s','Capacitor/Console','AndroidRuntime','Capacitor','chromium').split('\n').filter(line => !line.includes('data:') && !line.includes('callbackId')).slice(-30).map(line=>line.slice(0,220)))
   console.error(shell('logcat', '-d', '-t', '600').split('\n').filter(s => /Capacitor\/Console|AndroidRuntime|chromium|Shader/.test(s)).slice(-30))
   throw error

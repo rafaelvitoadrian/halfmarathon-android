@@ -61,7 +61,7 @@ jobs:
   emulator:
     name: Uji layar di Android 15
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,12 +88,12 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          target: google_apis
+          target: default
           profile: pixel_5
           ram-size: 3072M
           cores: 2
           disable-animations: true
-          emulator-options: -no-window -feature -Vulkan -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: node scripts/check-emulator.mjs
       - uses: actions/upload-artifact@v4
         if: always()
