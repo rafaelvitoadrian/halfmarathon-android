@@ -43,7 +43,7 @@ public class TempoJournalPlugin extends Plugin {
                 if (file.exists() || new File(file.getPath() + ".bak").exists()) {
                     call.reject("JOURNAL_READ", e);
                 } else {
-                    call.resolve();
+                    call.resolve(new JSObject());
                 }
             } catch (IOException e) {
                 call.reject("JOURNAL_READ", e);
@@ -163,7 +163,7 @@ public class TempoJournalPlugin extends Plugin {
         if (call == null) return;
         Uri uri = documentUri(result);
         if (uri == null) {
-            call.resolve();
+            call.resolve(new JSObject());
             return;
         }
         getBridge().execute(() -> {

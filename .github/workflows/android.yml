@@ -83,12 +83,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: npm ci && npm run android:sync
       - run: cd android && ./gradlew :app:assembleDebug --console=plain
+      - run: command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          profile: pixel_7_pro
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: node scripts/check-emulator.mjs

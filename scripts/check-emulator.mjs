@@ -10,7 +10,11 @@ const pkg = 'id.tempo.halfmarathon'
 const adb = (...args) => execFileSync('adb', args, { timeout: 40000, maxBuffer: 16000000 })
 const shell = (...args) => adb('shell', ...args).toString().trim()
 assert.equal(shell('getprop', 'ro.kernel.qemu'), '1', 'Requires a disposable emulator')
-const screenshot = name => writeFileSync(folder + '/' + name + '.png', adb('exec-out', 'screencap', '-p'))
+function screenshot(name) {
+  // Scale before artifact upload so the gallery can be downloaded on mobile.
+  const frame = adb('exec-out', 'screencap', '-p')
+  writeFileSync(folder + '/' + name + '.png', execFileSync('convert', ['png:-', '-resize', '540x1170>', 'png:-'], { input: frame, maxBuffer: 8000000 }))
+}
 async function until(action, description, timeout = 30000) {
   const deadline = Date.now() + timeout
   let last
@@ -28,7 +32,7 @@ async function openWebView() {
   adb('forward', 'tcp:9223', 'localabstract:webview_devtools_remote_' + pid)
   const address = await until(async () => {
     const pages = await (await fetch('http://127.0.0.1:9223/json/list')).json()
-    return pages.find(p => p.type === 'page')?.webSocketDebuggerUrl
+    return pages.find(p => p.type === 'page' && p.url.startsWith('https://localhost'))?.webSocketDebuggerUrl
   }, 'WebView belum tersedia')
   const socket = new WebSocket(address.replace(/^ws:\/\/[^/]+/, 'ws://127.0.0.1:9223'))
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
@@ -55,8 +59,12 @@ async function openWebView() {
 async function run(theme) {
   shell('pm', 'clear', pkg)
   shell('cmd', 'uimode', 'night', theme === 'dark' ? 'yes' : 'no')
+  await wait(3500)
+  console.log('Requested mode', theme, shell('cmd','uimode','night'))
   shell('am', 'start', '-W', '-n', pkg + '/.MainActivity')
+  await wait(3200)
   const { socket, evaluate } = await openWebView()
+  console.log('WebView ready', await evaluate('[document.readyState,location.hash,document.documentElement.dataset.theme,document.body.innerText.slice(0,120)]'))
   const has = selector => until(() => evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')'), selector)
   const click = async selector => {
     await has(selector)
@@ -126,13 +134,17 @@ async function run(theme) {
   } finally { socket.close() }
 }
 try {
+  await wait(15000)
   shell('wm', 'size', '1080x2340')
   shell('wm', 'density', '420')
+  await wait(8000)
   shell('input', 'keyevent', '82')
+  console.log('AVD', shell('wm','size'), shell('wm','density'))
   adb('install', '-r', 'android/app/build/outputs/apk/debug/app-debug.apk')
   for (const theme of ['light','dark']) await run(theme)
 } catch (error) {
   screenshot('failure')
+  console.log(shell('logcat','-d','-s','Capacitor/Console','AndroidRuntime','Capacitor','chromium').split('\n').filter(line => !line.includes('data:') && !line.includes('callbackId')).slice(-30).map(line=>line.slice(0,220)))
   console.error(shell('logcat', '-d', '-t', '600').split('\n').filter(s => /Capacitor\/Console|AndroidRuntime|chromium|Shader/.test(s)).slice(-30))
   throw error
 }

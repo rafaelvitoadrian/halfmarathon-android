@@ -7,11 +7,11 @@ import { STORAGE_KEY, loadData } from './domain/state'
 type DocumentType = 'application/json' | 'text/calendar'
 
 const TempoJournal = registerPlugin<{
-  read(): Promise<{ text?: string }>
+  read(): Promise<{ text?: string } | undefined>
   save(options: { text: string }): Promise<void>
   prepareExport(options: { text: string }): Promise<{ id: string }>
   exportDocument(options: { id: string; filename: string; mime: DocumentType }): Promise<{ saved: boolean }>
-  importDocument(): Promise<{ text?: string }>
+  importDocument(): Promise<{ text?: string } | undefined>
 }>('TempoJournal')
 
 export const android = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
@@ -20,11 +20,11 @@ export async function exportAndroidDocument(text: string, filename: string, mime
   const { id } = await TempoJournal.prepareExport({ text })
   return TempoJournal.exportDocument({ id, filename, mime })
 }
-export const importAndroidDocument = () => TempoJournal.importDocument()
+export const importAndroidDocument = async () => (await TempoJournal.importDocument()) ?? {}
 
 export async function loadAndroidJournal(): Promise<{ data: AppData; failed: boolean; firstLaunch?: boolean }> {
   try {
-    const { text } = await TempoJournal.read()
+    const text = (await TempoJournal.read())?.text
     if (text !== undefined) return { data: parseJournal(text), failed: false }
 
     const data = loadData()

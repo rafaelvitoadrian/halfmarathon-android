@@ -40,7 +40,10 @@ test('instalasi Android baru dapat membuka demo, jurnal yang ada langsung ke ber
           TempoJournal: ['read', 'save'], SystemBars: ['setStyle'], SkyGlass: ['show', 'hide'],
         }).map(([name, methods]) => ({ name, methods: methods.map(name => ({ name, rtype: 'promise' })) })),
         nativePromise: async (plugin: string, method: string, args: { text: string }) => {
-          if (plugin === 'TempoJournal' && method === 'read') return { text: localStorage.getItem('test-journal') ?? undefined }
+          if (plugin === 'TempoJournal' && method === 'read') {
+            const text = localStorage.getItem('test-journal')
+            return text ? { text } : undefined
+          }
           if (plugin === 'TempoJournal' && method === 'save') localStorage.setItem('test-journal', args.text)
           return { active: false }
         },
