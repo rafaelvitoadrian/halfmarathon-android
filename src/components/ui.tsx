@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { Sky } from './Sky'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Activity, ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Plus, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
 import { animate, AnimatePresence, motion } from 'framer-motion'
@@ -68,16 +68,22 @@ export function Shell({ data, theme, reduced, onTheme, children }: {
 }
 
 export function Counter({ value, format = String, reduced, from = 0 }: { value: number; format?: (n: number) => string; reduced: boolean; from?: number }) {
-  const [animated, setAnimated] = useState(reduced ? value : from)
+  const animated = useRef<HTMLSpanElement>(null)
+  const formatter = useRef(format)
+  useEffect(() => { formatter.current = format }, [format])
   useEffect(() => {
-    if (reduced) {
-      setAnimated(value)
-      return
-    }
-    const animation = animate(from, value, { duration: duration.charge, ease: easing, onUpdate: setAnimated })
+    const el = animated.current
+    if (!el || reduced || from === value) return
+    const animation = animate(from, value, {
+      duration: duration.charge, ease: easing,
+      onUpdate: n => {
+        const text = formatter.current(n)
+        if (el.textContent !== text) el.textContent = text
+      },
+    })
     return () => animation.stop()
   }, [value, reduced, from])
-  return <span className="tabular"><span aria-hidden>{format(animated)}</span><span className="sr-only">{format(value)}</span></span>
+  return <span className="tabular"><span ref={animated} aria-hidden>{format(reduced || from === value ? value : from)}</span><span className="sr-only">{format(value)}</span></span>
 }
 
 export function WeekRing({ ratio, reduced }: { ratio: number; reduced: boolean }) {

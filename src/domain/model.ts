@@ -38,14 +38,16 @@ const restartSchema = z.object({
   source: z.number().int().min(0).max(105),
   target: z.number().int().min(0).max(105),
 })
+export const JOURNAL_ITEMS = 5000
 export const appSchema = z.object({
   version: z.literal(1),
   demo: z.boolean(),
   profile: profileSchema,
   training: trainingSchema.default(defaultTraining),
-  runs: z.array(runSchema).max(5000),
-  tests: z.array(testSchema).max(5000),
-  skipped: z.array(z.string().min(1).max(100)).max(5000),
+  runs: z.array(runSchema).max(JOURNAL_ITEMS),
+  tests: z.array(testSchema).max(JOURNAL_ITEMS),
+  checkedSessions: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}-(run|long|strength)$/)).max(JOURNAL_ITEMS).optional(),
+  skipped: z.array(z.string().min(1).max(100)).max(JOURNAL_ITEMS),
   restarts: z.array(restartSchema).max(106),
   reducedWeeks: z.array(z.number().int().min(0).max(105)).max(106),
   adaptDismissed: z.string().max(100),

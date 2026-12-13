@@ -2,9 +2,17 @@
 
 APK Tempo memuat seluruh aplikasi di perangkat. Jadwal latihan, animasi kekuatan, pengaturan, dan grafik dapat dibuka tanpa jaringan. Paket menggunakan ID `id.tempo.halfmarathon` dengan Android minimum 8.0 (API 26), sehingga mencakup Android 14 dan yang lebih baru pada Galaxy S24 Ultra.
 
+## Centang latihan di versi 1.6.0
+
+- Di **Hari Ini**, ketuk **Tandai selesai** atau pilih tanggal latihan yang sudah lewat pada kalender minggu ini.
+- Di **Program**, buka satu minggu untuk mencentang lari dan latihan kekuatan per sesi. Gunakan **Centang minggu ini** untuk mengonfirmasi lari wajib dalam satu langkah. Jika minggu masih berjalan, **Centang sampai hari ini** hanya memasukkan lari yang sudah jatuh tempo.
+- Centang ikut menghitung progres, minggu beruntun dan pencapaian fase. Catat waktu, jarak dan tes 5 km lewat **Catat** untuk memperbarui statistik. Lomba memerlukan waktu finis. Latihan kekuatan opsional dicentang sendiri.
+- Untuk membatalkan, ketuk kotak yang dicentang atau gunakan **Batalkan centang mingguan**. Catatan lari yang sudah disimpan tetap ada.
+- Cadangan JSON lama tetap dapat dibuka. Gunakan versi 1.6.0 atau lebih baru untuk mempertahankan centang saat memulihkan cadangan baru.
+
 ## Pasang dan pindahkan progres
 
-Tempo 1.5.0 mengikuti tema perangkat saat pertama dibuka. Anda juga bisa memilih tema di Pengaturan. [Lihat galeri tampilan terang dan gelap](docs/layar/README.md) dan [laporan desain serta pengujian](docs/android-redesign.md).
+Tempo mengikuti tema perangkat saat pertama dibuka. Anda juga bisa memilih tema di Pengaturan. [Lihat galeri tampilan terang dan gelap](docs/layar/README.md) dan [laporan desain serta pengujian](docs/android-redesign.md).
 
 Di **Program → Buka panduan gerakan**, pilih salah satu dari delapan latihan kekuatan, tiga pemanasan, dan dua pendinginan. Geser model untuk memutar, cubit untuk memperbesar, atau ketuk tombol sudut pandang. Penggeser tahap gerakan tetap tersedia saat pengurangan animasi aktif. Semua model dan gambar tersimpan di APK.
 
@@ -16,7 +24,7 @@ Ekspor JSON sebelum memperbarui. Pasang APK di atas versi lama dengan identitas 
 
 ## Simpan salinan JSON
 
-Tempo menyimpan profil, pengaturan, catatan lari, tes ulang, sesi yang dilewati, penyesuaian jadwal, dan hasil race ke `tempo-progress.json` di penyimpanan privat aplikasi. Jadwal dan pencapaian dihitung dari data itu. Tempo menulis penggantian berkas secara atomik agar penulisan yang terputus tidak menimpa salinan sebelumnya.
+Tempo menyimpan profil, pengaturan, centang latihan, catatan lari, tes ulang, sesi yang dilewati, penyesuaian jadwal, dan hasil race ke `tempo-progress.json` di penyimpanan privat aplikasi. Jadwal dan pencapaian dihitung dari data itu. Tempo menulis penggantian berkas secara atomik agar penulisan yang terputus tidak menimpa salinan sebelumnya.
 
 Pilih **Pengaturan → Ekspor JSON** untuk menyimpan cadangan bertanggal lewat pemilih berkas Android. Simpan ke lokasi yang tetap bisa Anda akses, misalnya Download, atau penyedia penyimpanan pilihan Anda di pemilih berkas. Cadangan memiliki format yang sama dengan versi web. Kalender `.ics` dapat diekspor secara terpisah.
 

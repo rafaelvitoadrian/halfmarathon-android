@@ -5,14 +5,15 @@ import { cardMotion, completionMotion, staggerMotion } from '../animation'
 import { dateLabel, daysBetween, numberLabel, oneDecimal, clock, addDays } from '../domain/date'
 import { kindInfo, phaseInfo, type AppData, type Week } from '../domain/model'
 import { fiveKAt, predict } from '../domain/plan'
-import { adaptation, isDone, recentPain, runsFor, trainingStreak, weekForDate } from '../domain/state'
+import { adaptation, isDone, runFor, recentPain, runsFor, trainingStreak, weekForDate } from '../domain/state'
 import { CheckMark, Counter, InlineTip, Modal, paceLabel, SectionTitle, SessionDetails, WeekRing } from '../components/ui'
+import { SessionCheck, WeekCheck, type OnCheck } from '../components/Checklist'
 import { useState } from 'react'
 import { trainingRules } from '../domain/config'
 
 
-export default function Dashboard({ data, weeks, today, reduced, onChange, celebrateDemo }: {
-  data: AppData; weeks: Week[]; today: string; reduced: boolean; onChange: (next: AppData) => void; celebrateDemo: () => void
+export default function Dashboard({ data, weeks, today, reduced, onChange, onCheck, celebrateDemo }: {
+  data: AppData; weeks: Week[]; today: string; reduced: boolean; onChange: (next: AppData) => void; onCheck: OnCheck; celebrateDemo: () => void
 }) {
   const [guide, setGuide] = useState(false)
   const week = weekForDate(weeks, today) ?? (today < data.profile.start ? weeks[0] : weeks.at(-1)!)
@@ -23,7 +24,8 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
   const nextRun = weeks.flatMap(item => item.sessions).find(session => session.date > today && session.kind !== 'strength')
   const todaySession = todayRun ?? todayStrength
   const heroSession = todaySession ?? nextRun
-  const completed = todayRun && isDone(data, todayRun)
+  const completed = todaySession && isDone(data, todaySession)
+  const logged = todayRun && runFor(data, todayRun)
   const days = Math.max(0, daysBetween(today, data.profile.race))
   const after = today > data.profile.race
   const distance = data.runs.reduce((sum, run) => sum + run.km, 0) + (data.raceFinish ? 21.0975 : 0)
@@ -69,9 +71,10 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
         {heroSession && !todayStrength && <div className="hero-stats">
           <span><Route size={16} /> {oneDecimal(heroSession.km)} km</span><span><Gauge size={16} /> {paceLabel(data, heroSession)}</span>
         </div>}
+        {todaySession && <SessionCheck session={todaySession} week={week} data={data} today={today} onCheck={onCheck} />}
         <div className="hero-actions">
-          <Link className="button primary" to={todayRun?.kind === 'race' ? '/race' : todayRun && !completed ? '/catat?sesi=' + todayRun.id : todayStrength ? '/program?kekuatan=' + todayStrength.id : '/program'}>
-            {completed ? <CheckMark /> : <Play size={16} />} {todayRun?.kind === 'race' ? 'Buka layar race' : todayRun && !completed ? 'Catat lari' : todayStrength ? 'Lihat gerakan' : 'Lihat jadwal'}
+          <Link className="button primary" to={todayRun?.kind === 'race' ? '/race' : todayRun && !logged ? '/catat?sesi=' + todayRun.id : todayStrength ? '/program?kekuatan=' + todayStrength.id : '/program'}>
+            {completed ? <CheckMark /> : <Play size={16} />} {todayRun?.kind === 'race' ? 'Buka layar race' : todayRun && !logged ? 'Catat lari' : todayStrength ? 'Lihat gerakan' : 'Lihat jadwal'}
           </Link>
           {heroSession && !todayStrength && <button className="hero-guide" onClick={() => setGuide(true)}>Lihat panduan <ChevronRight size={16} /></button>}
         </div>
@@ -102,16 +105,24 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, celeb
         <SectionTitle title="Minggu ini" note={dateLabel(week.start) + ' – ' + dateLabel(week.end)}><Link className="icon-button" to="/program" aria-label="Lihat program mingguan"><ArrowRight size={18} /></Link></SectionTitle>
         <div className="week-strip">
           {weeklyDays.map((date, index) => {
-            const session = week.sessions.find(item => item.date === date && item.km > 0)
+            const session = week.sessions.find(item => item.date === date)
             const finished = session && isDone(data, session)
-            return <div key={date} className={'week-day ' + (index === currentIndex ? 'current-day' : '')}>
+            const className = 'week-day ' + (index === currentIndex ? 'current-day' : '')
+            const content = <>
               <span>{dateLabel(date, { weekday: 'short' })}</span>
               <strong>{Number(date.slice(-2))}</strong>
               <i className={finished ? 'day-done' : session ? 'day-run' : ''}>{finished ? <CheckMark /> : session ? <span /> : '–'}</i>
-            </div>
+            </>
+            if (!session || session.date > today || session.kind === 'race' || runFor(data, session)) {
+              return <div key={date} className={className}>{content}</div>
+            }
+            return <button type="button" key={date} className={className} aria-pressed={Boolean(finished)}
+              aria-label={kindInfo[session.kind] + ', ' + dateLabel(date)}
+              onClick={() => void onCheck(week, [session], !finished)}>{content}</button>
           })}
         </div>
         <div className="week-footer"><Footprints size={15} /> {done} dari {total} sesi lari selesai <Link to="/program">Jadwal lengkap <ChevronRight size={15} /></Link></div>
+        <WeekCheck data={data} today={today} week={week} onCheck={onCheck} />
       </section>
       <section className="panel target-panel">
         <SectionTitle title="Target race" note="Half Marathon · 21,1 km"><span className="metric-icon"><Target size={19} /></span></SectionTitle>

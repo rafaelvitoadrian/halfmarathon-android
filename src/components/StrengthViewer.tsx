@@ -23,7 +23,7 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [speed, setSpeed] = useState(1)
-  const [position, setPosition] = useState(0)
+  const progress = useRef<HTMLInputElement>(null)
   const [foreground, setForeground] = useState(!document.hidden)
   const base = import.meta.env.BASE_URL + 'strength/' + exercise
   const name = strengthCatalog[exercise].name
@@ -31,12 +31,17 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
 
   useEffect(() => {
     let cancelled = false
-    void import('@google/model-viewer').then(() => {
-      if (!cancelled) setRegistered(true)
-    }).catch(() => { if (!cancelled) setFailed(true) })
+    // Paint the local poster and modal before starting the WebGL module.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        void import('@google/model-viewer').then(() => {
+          if (!cancelled) setRegistered(true)
+        }).catch(() => { if (!cancelled) setFailed(true) })
+      })
+    })
     const onVisibility = () => setForeground(!document.hidden)
     document.addEventListener('visibilitychange', onVisibility)
-    return () => { cancelled = true; document.removeEventListener('visibilitychange', onVisibility) }
+    return () => { cancelled = true; cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', onVisibility) }
   }, [attempt])
 
   useEffect(() => {
@@ -47,7 +52,7 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
       viewer.play()
       viewer.pause()
       viewer.currentTime = reduced ? viewer.duration / 2 : 0
-      setPosition(reduced ? 50 : 0)
+      if (progress.current) progress.current.value = reduced ? '50' : '0'
       setLoaded(true)
     }
     const onError = () => { setFailed(true); setLoaded(false) }
@@ -75,7 +80,7 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
     if (!loaded || !moving || !visible || !foreground) return
     const timer = window.setInterval(() => {
       const viewer = model.current
-      if (viewer?.duration) setPosition(Math.round(viewer.currentTime / viewer.duration * 100))
+      if (viewer?.duration && progress.current) progress.current.value = String(Math.round(viewer.currentTime / viewer.duration * 100))
     }, 150)
     return () => clearInterval(timer)
   }, [loaded, moving, visible, foreground])
@@ -89,7 +94,6 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
 
   function seek(value: number) {
     pause()
-    setPosition(value)
     if (model.current) {
       model.current.pause()
       model.current.currentTime = model.current.duration * value / 100
@@ -108,7 +112,10 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
           'environment-image': 'neutral', exposure: '1', loading: 'eager',
           'interpolation-decay': reduced ? 0 : 50,
         })}
-      {!loaded && !failed && <div className="strength-loading" role="status">Menyiapkan gerakan 3D…</div>}
+      {!loaded && !failed && <div className="strength-loading" role="status">
+        <img src={base + '.webp'} width={560} height={420} alt="" />
+        <span>Menyiapkan gerakan 3D…</span>
+      </div>}
     </div>
     {failed ? <div role="status"><p>Model 3D gagal dibuka. Petunjuk gerakan tetap tersedia.</p>
       <button className="button secondary" onClick={() => { setFailed(false); setLoaded(false); setAttempt(value => value + 1) }}>Coba lagi</button>
@@ -127,7 +134,7 @@ export default function StrengthViewer({ exercise, reduced, playing, toggle, pau
         </select></label>}
       </div>
       <label className="strength-position">Lihat tahap gerakan
-        <input type="range" min={0} max={100} value={position} disabled={!loaded} onChange={event => seek(Number(event.target.value))} />
+        <input type="range" min={0} max={100} ref={progress} defaultValue={0} disabled={!loaded} onChange={event => seek(Number(event.target.value))} />
       </label>
       {reduced && <small>Animasi otomatis mati. Putar model atau geser tahap gerakan untuk mempelajari posisi tubuh.</small>}
     </>}

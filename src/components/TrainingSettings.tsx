@@ -14,8 +14,8 @@ const groups: { title: string; keys: RuleKey[] }[] = [
   { title: 'Latihan kekuatan', keys: ['strengthCount', 'strengthMinutes', 'strengthSets', 'strengthReps', 'plankSeconds'] },
 ]
 
-export function TrainingSettings({ profile, training, onSave, notice }: {
-  profile: Profile; training: TrainingConfig; onSave: (profile: Profile, training: TrainingConfig) => void; notice: string
+export function TrainingSettings({ profile, training, onSave, notice, saving }: {
+  profile: Profile; training: TrainingConfig; onSave: (profile: Profile, training: TrainingConfig) => void; notice: string; saving: boolean
 }) {
   const [draft, setDraft] = useState(training)
   const [revision, setRevision] = useState(0)
@@ -112,7 +112,7 @@ export function TrainingSettings({ profile, training, onSave, notice }: {
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && !error && <p className="field-hint" role="status">{notice}</p>}
       <div className="form-actions">
-        <button className="button primary small" type="submit"><Save size={16} /> Simpan konfigurasi</button>
+        <button className="button primary small" type="submit" disabled={saving}><Save size={16} /> {saving ? 'Menyimpan…' : 'Simpan konfigurasi'}</button>
         <button className="button secondary small" type="button" onClick={resetOptions}><RotateCcw size={15} /> Kembalikan aturan bawaan</button>
       </div>
     </form>

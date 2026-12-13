@@ -32,17 +32,21 @@ export function useLens(dark: boolean, lens?: RefObject<HTMLElement | null>) {
     if (!android || !target) return
     let frame = 0
     let disposed = false
+    let previous = ''
     function update() {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         if (!target || disposed) return
         const { x, y, width, height } = target.getBoundingClientRect()
+        const geometry = [x, y, width, height, innerWidth, innerHeight].map(Math.round).join(',')
+        if (previous === geometry) return
+        previous = geometry
         const radius = Math.min(width, height) / 2
         void SkyGlass.show({
           dark, x: (x + width / 2) / innerWidth, y: (y + height / 2) / innerHeight,
           radius: radius / innerWidth, halfWidth: (width / 2 - radius) / innerWidth,
         }).then(result => { if (!disposed) setActive(result.active) })
-          .catch(() => { if (!disposed) setActive(false) })
+          .catch(() => { previous = ''; if (!disposed) setActive(false) })
       })
     }
     const observer = new ResizeObserver(update)

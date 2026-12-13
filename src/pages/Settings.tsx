@@ -16,28 +16,32 @@ export type InstallPrompt = Event & {
 }
 
 export default function Settings({ theme, data, weeks, onChange, install, installed }: {
-  theme: AppData['theme']; data: AppData; weeks: Week[]; onChange: (data: AppData) => Promise<boolean>; install?: () => void; installed: boolean
+  theme: AppData['theme']; data: AppData; weeks: Week[]; onChange: (data: AppData, restore?: boolean) => Promise<boolean>; install?: () => void; installed: boolean
 }) {
   const [backup, setBackup] = useState<AppData | null>(null)
   const [status, setStatus] = useState('')
   const [settingsNotice, setSettingsNotice] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+  const [configSaving, setConfigSaving] = useState(false)
   const [working, setWorking] = useState(false)
 
   async function exportBackup(type: 'json' | 'ics') {
+    setWorking(true)
+    setStatus('Menyiapkan berkas…')
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
     const isJson = type === 'json'
     const text = isJson ? JSON.stringify(data, null, 2) : calendar(data, weeks)
     const mime = isJson ? 'application/json' : 'text/calendar'
     if (!android) {
       exportFile(isJson ? 'tempo-cadangan.json' : 'tempo-jadwal.ics', mime, text)
+      setWorking(false)
+      setStatus('')
       return
     }
-    setWorking(true)
-    setStatus('')
     try {
       const filename = (isJson ? 'tempo-cadangan-' : 'tempo-jadwal-') + todayISO() + '.' + type
       const result = await exportAndroidDocument(text, filename, mime)
-      if (result.saved) setStatus(isJson ? 'Cadangan JSON tersimpan.' : 'Jadwal .ics tersimpan.')
+      setStatus(result.saved ? (isJson ? 'Cadangan JSON tersimpan.' : 'Jadwal .ics tersimpan.') : '')
     } catch {
       setStatus('Tempo gagal menyimpan berkas. Coba lokasi lain.')
     } finally {
@@ -74,7 +78,7 @@ export default function Settings({ theme, data, weeks, onChange, install, instal
   async function restore() {
     if (!backup || working) return
     setWorking(true)
-    const saved = await onChange(backup)
+    const saved = await onChange(backup, true)
     setWorking(false)
     if (!saved) {
       setStatus('Tempo gagal menyimpan cadangan di perangkat. Coba pulihkan lagi.')
@@ -130,9 +134,12 @@ export default function Settings({ theme, data, weeks, onChange, install, instal
         {status && <p className="field-hint" role="status">{status}</p>}
       </section>
     </div>
-    <TrainingSettings key={JSON.stringify([data.profile, data.training])} profile={data.profile} training={data.training}
+    <TrainingSettings saving={configSaving} key={JSON.stringify([data.profile, data.training])} profile={data.profile} training={data.training}
       notice={settingsNotice} onSave={(profile, training) => {
+        if (configSaving) return
+        setConfigSaving(true)
         void onChange(updateTraining(data, profile, training)).then(saved => {
+          setConfigSaving(false)
           setSettingsNotice(saved ? 'Konfigurasi tersimpan. Jadwal sudah diperbarui.' : 'Tempo gagal menyimpan perubahan. Coba simpan lagi.')
         })
       }} />

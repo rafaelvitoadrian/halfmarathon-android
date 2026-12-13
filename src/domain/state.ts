@@ -41,17 +41,73 @@ export function loadData(): AppData {
 }
 
 export const runsFor = (week: Week) => week.sessions.filter(session => session.km > 0)
+// Runs and plans are immutable snapshots. Keep their indexes only while the snapshot is live.
+const runIndexes = new WeakMap<Run[], Map<string, Run>>()
+const planIndexes = new WeakMap<Week[], Map<string, Session>>()
+const checkIndexes = new WeakMap<string[], Set<string>>()
+
+export function runFor(data: AppData, session: Session) {
+  let index = runIndexes.get(data.runs)
+  if (!index) {
+    index = new Map()
+    for (const run of data.runs) if (run.sessionId) index.set(run.sessionId, run)
+    runIndexes.set(data.runs, index)
+  }
+  return index.get(session.id)
+}
+
+export function checkedManually(data: AppData, id: string) {
+  const checks = data.checkedSessions
+  if (!checks?.length) return false
+  let index = checkIndexes.get(checks)
+  if (!index) {
+    index = new Set(checks)
+    checkIndexes.set(checks, index)
+  }
+  return index.has(id)
+}
+
 export const isDone = (data: AppData, session: Session) =>
-  session.kind === 'race' ? data.raceFinish !== null : data.runs.some(run => run.sessionId === session.id)
+  session.kind === 'race' ? data.raceFinish !== null : checkedManually(data, session.id) || !!runFor(data, session)
+
+// A check records attendance only. Distance, pace and test results always come from actual logs.
+export function checkSessions(data: AppData, sessions: Session[], today: string, checked: boolean): AppData {
+  const checks = new Set(data.checkedSessions)
+  const changed = new Set<string>()
+  for (const session of sessions) {
+    if (session.date > today || session.kind === 'race' || runFor(data, session)) continue
+    if (checks.has(session.id) === checked) continue
+    if (checked) checks.add(session.id)
+    else checks.delete(session.id)
+    changed.add(session.id)
+  }
+  if (!changed.size) return data
+  return {
+    ...data, checkedSessions: [...checks],
+    skipped: checked ? data.skipped.filter(id => !changed.has(id)) : data.skipped,
+  }
+}
+
 export const weekDone = (data: AppData, week: Week) => {
   const runs = runsFor(week)
   return runs.length > 0 && runs.every(session => isDone(data, session))
 }
-export const sessionFor = (weeks: Week[], id?: string) => weeks.flatMap(week => week.sessions).find(session => session.id === id)
+export function sessionFor(weeks: Week[], id?: string) {
+  if (!id) return undefined
+  let index = planIndexes.get(weeks)
+  if (!index) {
+    index = new Map()
+    for (const week of weeks) for (const session of week.sessions) index.set(session.id, session)
+    planIndexes.set(weeks, index)
+  }
+  return index.get(id)
+}
 export const weekForDate = (weeks: Week[], date: string) => weeks.find(week => week.start <= date && week.end >= date)
 
 export function lastTraining(data: AppData, date: string) {
-  return data.runs.filter(run => run.date <= date).sort((a, b) => b.date.localeCompare(a.date))[0]
+  let last: Run | undefined
+  for (const run of data.runs) if (run.date <= date && (!last || run.date > last.date)) last = run
+  return last
 }
 
 export function trainingStreak(data: AppData, weeks: Week[], date: string) {
@@ -76,7 +132,11 @@ function longestStreak(data: AppData, weeks: Week[]) {
 }
 
 export function adaptation(data: AppData, date: string) {
-  const latest = lastTraining(data, date)?.date ?? data.profile.start
+  let latest = lastTraining(data, date)?.date ?? data.profile.start
+  for (const id of data.checkedSessions ?? []) {
+    const day = id.slice(0, 10)
+    if (!id.endsWith('-strength') && day <= date && day > latest) latest = day
+  }
   const gap = daysBetween(latest, date)
   const target = weekIndex(data.profile.start, date) + 1
   const rules = trainingRules(data.training)
@@ -88,7 +148,17 @@ export function adaptation(data: AppData, date: string) {
   return { target, source, back, gap, key }
 }
 
-export const recentPain = (data: AppData) => [...data.runs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2).filter(run => run.pain).length === 2
+export function recentPain(data: AppData) {
+  let first: Run | undefined
+  let second: Run | undefined
+  for (const run of data.runs) {
+    if (!first || run.date > first.date) {
+      second = first
+      first = run
+    } else if (!second || run.date > second.date) second = run
+  }
+  return Boolean(first?.pain && second?.pain)
+}
 
 export function saveRun(data: AppData, run: Run): AppData {
   const nextRuns = data.runs.filter(item => item.id !== run.id && (!run.sessionId || item.sessionId !== run.sessionId))
@@ -98,9 +168,10 @@ export function saveRun(data: AppData, run: Run): AppData {
     runs: [run, ...nextRuns],
     tests: run.retest ? [{ id: run.id, date: run.date, seconds: run.seconds }, ...nextTests] : nextTests,
     skipped: data.skipped.filter(id => id !== run.sessionId),
+    checkedSessions: data.checkedSessions?.filter(id => id !== run.sessionId),
   }
   if (!recentPain(result) || !run.pain) return result
-  const laterDate = [...result.runs].sort((a, b) => b.date.localeCompare(a.date))[0].date
+  const laterDate = lastTraining(result, '9999-12-31')!.date
   const index = weekIndex(data.profile.start, laterDate) + 1
   return index >= 0 && addDays(data.profile.start, index * 7) < data.profile.race
     ? { ...result, reducedWeeks: [...new Set([...result.reducedWeeks, index])] }

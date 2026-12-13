@@ -1,12 +1,12 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowDown, ArrowUp, ArrowUpRight, ChartNoAxesCombined, Flag, Gauge, LockKeyhole, Route, Trophy } from 'lucide-react'
 import { motion, useInView } from 'framer-motion'
 import { quick } from '../animation'
 import { achievementIcons, Counter, Empty, SectionTitle } from '../components/ui'
-import { clock, dateLabel, numberLabel, oneDecimal } from '../domain/date'
-import { type AppData, type Week } from '../domain/model'
+import { clock, dateLabel, numberLabel, oneDecimal, weekIndex } from '../domain/date'
+import { RACE_KM, type AppData, type Week } from '../domain/model'
 import { fiveKAt, predict } from '../domain/plan'
 import { badges, earned } from '../domain/state'
 
@@ -19,21 +19,29 @@ export default function Progress({ data, weeks, today, reduced, previewBadge }: 
   const lineRef = useRef<HTMLDivElement>(null)
   const barVisible = useInView(barRef, { once: true, amount: 0.2 })
   const lineVisible = useInView(lineRef, { once: true, amount: 0.2 })
-  const unlocked = earned(data, weeks)
-  const tests = data.tests.filter(test => test.date <= today).sort((a, b) => b.date.localeCompare(a.date))
-  const prediction = predict(fiveKAt(data, today))
+  const { unlocked, tests, prediction, long, total, history, pace } = useMemo(() => {
+    const runs = [...data.runs].sort((a, b) => a.date.localeCompare(b.date))
+    const tests = data.tests.filter(test => test.date <= today).sort((a, b) => b.date.localeCompare(a.date))
+    const totals = new Map<number, number>()
+    let total = data.raceFinish ? RACE_KM : 0
+    let long = total
+    for (const run of data.runs) {
+      total += run.km
+      long = Math.max(long, run.km)
+      if (run.date < data.profile.start || run.date > data.profile.race) continue
+      const index = weekIndex(data.profile.start, run.date)
+      totals.set(index, (totals.get(index) ?? 0) + run.km)
+    }
+    const history = weeks.filter(week => week.start <= today).slice(-12).map(week => ({
+      label: 'M' + (week.index + 1),
+      km: Number(((totals.get(week.index) ?? 0) + (week.end === data.profile.race && data.raceFinish ? RACE_KM : 0)).toFixed(2)),
+    }))
+    const pace = runs.slice(-14).map(run => ({ label: dateLabel(run.date), seconds: Math.round(run.seconds / run.km) }))
+    return { unlocked: earned(data, weeks), tests, prediction: predict(fiveKAt(data, today)), long, total, history, pace }
+  }, [data, weeks, today])
   const previous = predict(tests[1]?.seconds ?? data.profile.fiveK)
   const delta = data.profile.cot - prediction
   const trend = prediction - previous
-  const long = Math.max(data.raceFinish ? 21.0975 : 0, 0, ...data.runs.map(run => run.km))
-  const total = data.runs.reduce((sum, run) => sum + run.km, 0) + (data.raceFinish ? 21.0975 : 0)
-  const runs = [...data.runs].sort((a, b) => a.date.localeCompare(b.date))
-  const history = weeks.filter(week => week.start <= today).map(week => ({
-    label: 'M' + (week.index + 1),
-    km: Number((runs.filter(run => run.date >= week.start && run.date <= week.end).reduce((sum, run) => sum + run.km, 0)
-      + (week.end === data.profile.race && data.raceFinish ? 21.0975 : 0)).toFixed(2)),
-  })).slice(-12)
-  const pace = runs.slice(-14).map(run => ({ label: dateLabel(run.date), seconds: Math.round(run.seconds / run.km) }))
   const TrendIcon = trend > 0 ? ArrowUp : ArrowDown
 
   return <div className="page-stack">
@@ -49,7 +57,7 @@ export default function Progress({ data, weeks, today, reduced, previewBadge }: 
     </div>
     <div className="chart-grid">
       <section className="panel chart-card"><SectionTitle title="Jarak per minggu" note="Total km tercatat · hingga 12 minggu terakhir" />
-        {(runs.length || data.raceFinish) && history.length ? <div ref={barRef} className={'chart-body bar-chart ' + (barVisible || reduced ? 'chart-ready' : '')}><ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        {(data.runs.length || data.raceFinish) && history.length ? <div ref={barRef} className={'chart-body bar-chart ' + (barVisible || reduced ? 'chart-ready' : '')}><ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart data={history} margin={{ left: -21, right: 8, top: 12 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="4 5" /><XAxis dataKey="label" axisLine={false} tickLine={false} tick={tick} /><YAxis axisLine={false} tickLine={false} tick={tick} width={52} />
             <Tooltip cursor={{ fill: 'var(--peach)' }} isAnimationActive={false} content={<ChartTip unit="km" />} />

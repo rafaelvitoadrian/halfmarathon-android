@@ -27,7 +27,9 @@ export function zones(fiveK: number, config?: TrainingConfig) {
 }
 
 export function fiveKAt(data: AppData, date: string) {
-  return data.tests.filter(test => test.date <= date).sort((a, b) => b.date.localeCompare(a.date))[0]?.seconds ?? data.profile.fiveK
+  let latest: AppData['tests'][number] | undefined
+  for (const test of data.tests) if (test.date <= date && (!latest || test.date > latest.date)) latest = test
+  return latest?.seconds ?? data.profile.fiveK
 }
 
 export const predict = (fiveK: number) => fiveK * (RACE_KM / 5) ** 1.06

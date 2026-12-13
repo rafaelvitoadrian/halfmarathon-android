@@ -262,3 +262,24 @@ html:has(.app-sky[data-glass=true]), body:has(.app-sky[data-glass=true]) { backg
   .strength-movements:first-child .button { font-size: .75rem; }
   .modal:has(.strength-guide) { padding-inline: 12px; }
 }
+
+/* Keep the weekly total and daily controls usable at increased text sizes. */
+.week-check { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: .875rem; }
+.week-check:not(:empty) { margin-top: 12px; }
+.accordion-inner > .week-check:not(:empty) { padding: 0 var(--gap) 12px; }
+.week-check strong, .week-complete { color: var(--accent-strong); }
+.week-complete { flex-shrink: 0; }
+.week-check button { flex: 1 1 auto; }
+.check-list { display: grid; gap: 6px; padding: 0; margin-block: 14px; font-weight: 700; }
+.session-check { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 750; font-size: .9375rem; cursor: pointer; color: var(--text); }
+.session-check input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent-strong); }
+.session-check:active, button.week-day:active, .week-toggle:active { background: var(--peach); }
+button.week-day .day-run span { width: 14px; height: 14px; border: 2px solid currentColor; background: transparent; border-radius: 4px; }
+button.week-day .day-run { color: var(--accent-strong); }
+.program-session-top { flex-wrap: wrap; }
+.program-session-top > div { min-width: 7rem; }
+.week-skeleton { height: 64px; margin: 0 var(--gap) var(--gap); }
+.strength-loading img { width: 100%; height: 100%; object-fit: contain; border-radius: 16px; }
+.strength-loading span { position: absolute; bottom: 8px; background: var(--surface); color: var(--text); padding: 5px 12px; border-radius: 16px; }
+.strength-loading::after { opacity: .16; }
+.app-shell:has(.app-sky[data-glass=true]) .bottom-nav { backdrop-filter: none; }

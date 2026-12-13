@@ -6,9 +6,10 @@ import { useSystemDark } from './components/Sky'
 import { confettiOptions, cssMotion, pageMotion } from './animation'
 import { Modal, Shell } from './components/ui'
 import { todayISO } from './domain/date'
-import { appSchema, DEMO_TODAY, phaseInfo, type AppData, type Profile, type Run } from './domain/model'
+import { appSchema, DEMO_TODAY, JOURNAL_ITEMS, phaseInfo, type AppData, type Profile, type Run } from './domain/model'
 import { generatePlan } from './domain/plan'
-import { badges, earned, emptyData, loadData, saveRun, sessionFor, STORAGE_KEY, weekDone, weekForDate } from './domain/state'
+import { badges, checkSessions, earned, emptyData, isDone, loadData, saveRun, sessionFor, STORAGE_KEY, weekDone, weekForDate } from './domain/state'
+import type { OnCheck } from './components/Checklist'
 import Welcome from './pages/Welcome'
 import Dashboard from './pages/Dashboard'
 import Log from './pages/Log'
@@ -27,6 +28,8 @@ type Celebration = { title: string; details: string[] }
 function RoutesView({ journal }: { journal?: Journal }) {
   const [data, setViewData] = useState(() => journal?.data ?? loadData())
   const latest = useRef(data)
+  const committed = useRef(data)
+  const readFailed = useRef(journal?.failed ?? false)
   const [localToday, setToday] = useState(todayISO)
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
   const [installed, setInstalled] = useState(() => window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
@@ -39,18 +42,31 @@ function RoutesView({ journal }: { journal?: Journal }) {
   const navigate = useNavigate()
   const weeks = useMemo(() => generatePlan(data), [data.profile, data.training, data.restarts, data.reducedWeeks])
 
-  const setData = useCallback((update: AppData | ((current: AppData) => AppData)) => {
+  const setData = useCallback(async (update: AppData | ((current: AppData) => AppData), restore = false) => {
+    // A failed read is never permission to overwrite the original journal with demo data.
+    if (readFailed.current && !restore) return false
     const next = typeof update === 'function' ? update(latest.current) : update
-    latest.current = next
-    setViewData(next)
-    if (!android) return Promise.resolve(true)
-    return saveAndroidJournal(next).then(() => {
-      setStorageError(false)
-      return true
-    }, () => {
+    if ([next.runs, next.tests, next.skipped, next.checkedSessions].some(list => list && list.length > JOURNAL_ITEMS)) {
       setStorageError(true)
       return false
-    })
+    }
+    latest.current = next
+    setViewData(next)
+    if (!android) return true
+    try {
+      await saveAndroidJournal(next)
+      committed.current = next
+      readFailed.current = false
+      setStorageError(false)
+      return true
+    } catch {
+      if (latest.current === next) {
+        latest.current = committed.current
+        setViewData(committed.current)
+      }
+      setStorageError(true)
+      return false
+    }
   }, [])
 
   useEffect(() => {
@@ -135,9 +151,23 @@ function RoutesView({ journal }: { journal?: Journal }) {
     navigate('/', { replace: true })
   }, [navigate, setData])
 
+  const onCheck: OnCheck = async (week, sessions, checked) => {
+    const previous = latest.current
+    const next = checkSessions(previous, sessions, today, checked)
+    if (next === previous) return true
+    if (!(await setData(next))) return false
+    if (checked && latest.current === next && !weekDone(previous, week) && weekDone(next, week)) {
+      const before = earned(previous, weeks)
+      const after = earned(next, weeks)
+      const opened = badges.filter(b => !before.has(b.id) && after.has(b.id)).map(b => b.title)
+      celebrate('Minggu ' + (week.index + 1) + ' selesai!', ['Semua sesi wajib sudah dilakukan.', ...opened])
+    }
+    return true
+  }
+
   async function record(run: Run) {
     const next = saveRun(latest.current, run)
-    const newWeeks = generatePlan(next)
+    const newWeeks = next.reducedWeeks === data.reducedWeeks ? weeks : generatePlan(next)
     const before = earned(data, weeks)
     const after = earned(next, newWeeks)
     const opened = badges.filter(item => !before.has(item.id) && after.has(item.id)).map(item => item.title)
@@ -146,7 +176,7 @@ function RoutesView({ journal }: { journal?: Journal }) {
     const full = week && !weekDone(data, week) && weekDone(next, week)
     const newLong = run.km >= 5 && run.km > Math.max(0, ...data.runs.map(item => item.km))
     const phaseStart = week && week.index > 0 && week.phase !== weeks[week.index - 1].phase
-      && !data.runs.some(item => sessionFor(weeks, item.sessionId)?.date && weekForDate(weeks, sessionFor(weeks, item.sessionId)!.date)?.phase === week.phase)
+      && !weeks.some(item => item.phase === week.phase && item.sessions.some(s => s.km > 0 && isDone(data, s)))
     const details = [...opened]
     if (full) details.push('Semua sesi minggu ' + (week.index + 1) + ' selesai')
     if (newLong) details.push('Jarak terjauh baru · ' + run.km.toLocaleString('id-ID') + ' km')
@@ -178,14 +208,14 @@ function RoutesView({ journal }: { journal?: Journal }) {
 
   const onboarding = location.pathname === '/onboarding'
   const page = <>
-    {storageError && <p className="storage-warning" role="alert">{android ? 'Tempo tidak bisa mengakses berkas latihan. Ekspor data yang masih terbuka atau impor cadangan dari Pengaturan.' : 'Browser gagal menyimpan data. Ekspor cadangan di Pengaturan agar catatan tetap tersedia.'}</p>}
+    {storageError && <p className="storage-warning" role="alert">{readFailed.current ? 'Jurnal tidak terbaca. Penyimpanan dikunci untuk melindungi data. Pulihkan cadangan di Pengaturan.' : android ? 'Perubahan belum tersimpan. Periksa ruang penyimpanan atau batas 5.000 catatan.' : 'Browser gagal menyimpan data. Ekspor cadangan di Pengaturan agar catatan tetap tersedia.'}</p>}
     <AnimatePresence mode="popLayout" initial={false}>
       <motion.div key={location.pathname} variants={reduced ? undefined : pageMotion} initial="initial" animate="enter" exit="exit" className="route-content">
         <Suspense fallback={<div className="panel skeleton-panel" role="status" aria-label="Memuat halaman"><div className="skeleton skeleton-short" /><div className="skeleton skeleton-long" /><div className="skeleton skeleton-long" /></div>}>
           <Routes location={location}>
             <Route path="/selamat-datang" element={data.demo ? <Welcome reduced={reduced} /> : <Navigate to="/" replace />} />
-            <Route index element={<Dashboard data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
-            <Route path="/program" element={<Program data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} />} />
+            <Route index element={<Dashboard onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
+            <Route path="/program" element={<Program onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} />} />
             <Route path="/catat" element={<Log data={data} weeks={weeks} today={today} onSave={record} />} />
             <Route path="/progres" element={<Progress data={data} weeks={weeks} today={today} reduced={reduced} previewBadge={badgePreview} />} />
             <Route path="/pengaturan" element={<Settings theme={theme} data={data} weeks={weeks} onChange={setData} install={onInstall} installed={installed} />} />
