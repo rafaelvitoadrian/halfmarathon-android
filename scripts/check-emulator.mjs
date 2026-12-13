@@ -47,18 +47,19 @@ async function openWebView() {
     pending.get(response.id)?.(response)
     pending.delete(response.id)
   }
-  const evaluate = async expression => {
+  const send = async (method, params = {}) => {
     const request = ++id
     const result = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('WebView timeout: ' + expression)), 45000)
+      const timer = setTimeout(() => reject(new Error('WebView timeout: ' + method)), 45000)
       pending.set(request, data => { clearTimeout(timer); resolve(data) })
     })
-    socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }))
+    socket.send(JSON.stringify({ id: request, method, params }))
     const reply = await result
     if (reply.error || reply.result.exceptionDetails) throw Error(JSON.stringify(reply))
-    return reply.result.result.value
+    return reply.result
   }
-  return { socket, evaluate }
+  const evaluate = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value
+  return { socket, evaluate, send }
 }
 async function run(theme) {
   shell('pm', 'clear', pkg)
@@ -67,7 +68,7 @@ async function run(theme) {
   console.log('Requested mode', theme, shell('cmd','uimode','night'))
   console.log(shell('am', 'start', '-n', pkg + '/.MainActivity'))
   await wait(7500)
-  const { socket, evaluate } = await openWebView()
+  const { socket, evaluate, send } = await openWebView()
   console.log('WebView ready', await evaluate('[document.readyState,location.hash,document.documentElement.dataset.theme,document.body.innerText.slice(0,120)]'))
   const has = selector => until(() => evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')'), selector)
   const click = async selector => {
@@ -99,16 +100,18 @@ async function run(theme) {
     shell('input', 'keyevent', '4')
     await until(() => evaluate('!document.querySelector(".modal")'), 'Back menutup dialog')
     await go('program', '04-program', '.week-list')
+    // Exercise offline poster recovery on the software GPU. Playwright covers the 13 GLBs.
+    await send('Network.enable')
+    await send('Network.setBlockedURLs', { urls: ['*model-viewer-*.js*'] })
     await click('.library-intro button')
-    await until(() => evaluate('document.querySelector("model-viewer")?.loaded || !!document.querySelector(".strength-figure")'), 'Model atau poster', 45000)
-    await snap('05-kekuatan', '.strength-guide')
-    for (const [i, name] of [[2,'06-pemanasan'], [3,'07-pendinginan']]) {
-      await click('.strength-movements button:nth-child(' + i + ')')
-      await until(() => evaluate('document.querySelector("model-viewer")?.loaded || !!document.querySelector(".strength-figure")'), 'Gerakan tersedia')
-      await wait(1300)
+    for (const [i, name] of [[1,'05-kekuatan'], [2,'06-pemanasan'], [3,'07-pendinginan']]) {
+      if (i > 1) await click('.strength-movements button:nth-child(' + i + ')')
+      await until(() => evaluate('document.querySelector(".strength-figure")?.naturalWidth > 0'), 'Poster gerakan tersedia')
       await snap(name, '.strength-guide')
     }
     await click('.modal-close')
+    await send('Network.setBlockedURLs', { urls: [] })
+    await send('Network.disable')
     await go('catat', '08-catat', '.log-layout')
     await click('.history-item')
     await snap('09-edit', '.log-layout')
@@ -154,7 +157,9 @@ try {
     console.error(shell('dumpsys', 'window').split('\n').filter(line => line.includes('mCurrentFocus')))
   } catch { console.error('Emulator unavailable') }
   try { screenshot('failure') } catch { console.error('Cannot capture emulator') }
-  console.log(shell('logcat','-d','-s','Capacitor/Console','AndroidRuntime','Capacitor','chromium').split('\n').filter(line => !line.includes('data:') && !line.includes('callbackId')).slice(-30).map(line=>line.slice(0,220)))
-  console.error(shell('logcat', '-d', '-t', '600').split('\n').filter(s => /Capacitor\/Console|AndroidRuntime|chromium|Shader/.test(s)).slice(-30))
+  try {
+    console.log(shell('logcat','-d','-s','Capacitor/Console','AndroidRuntime','Capacitor','chromium').split('\n').filter(line => !line.includes('data:') && !line.includes('callbackId')).slice(-30).map(line=>line.slice(0,220)))
+    console.error(shell('logcat', '-d', '-t', '600').split('\n').filter(s => /Capacitor\/Console|AndroidRuntime|chromium|Shader/.test(s)).slice(-30))
+  } catch { console.error('No logs available') }
   throw error
 }
