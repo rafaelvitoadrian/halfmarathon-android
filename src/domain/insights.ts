@@ -1,24 +1,27 @@
+import { bestWindow } from './routes'
 import { addDays, weekday } from './date'
 import { RACE_KM, type AppData, type Run } from './model'
 
-export type Entry = Pick<Run, 'date' | 'km' | 'seconds' | 'rpe' | 'pain'> & { id?: string }
+export type Entry = Pick<Run, 'date' | 'km' | 'seconds' | 'rpe' | 'pain'> & { id?: string; gps?: boolean }
 export const monday = (day: string) => addDays(day, -((weekday(day) + 6) % 7))
 export const distances = [1, 3, 5, 10, 15, RACE_KM]
 
 export function journal(data: AppData, today: string) {
   const days = new Map<string, Entry[]>()
   const records = new Map<number, Entry[]>()
-  function add(entry: Entry) {
+  function add(entry: Entry & Pick<Run,'track'>) {
     if (entry.date > today) return
     const list = days.get(entry.date) ?? []
     list.push(entry)
     days.set(entry.date, list)
     // Accept the 21.1 km display rounding used in manual entries.
     const distance = entry.km === 21.1 ? RACE_KM : entry.km
-    if (distances.includes(distance)) {
-      const results = records.get(distance) ?? []
-      results.push(entry)
-      records.set(distance, results)
+    for (const d of distances) {
+      const gps = entry.track && bestWindow(entry.track,d*1000)
+      if (!gps && distance!==d) continue
+      const results = records.get(d) ?? []
+      results.push(gps ? { id:entry.id, date:entry.date, km:d, seconds:gps, gps:true, pain:entry.pain } : entry)
+      records.set(d, results)
     }
   }
   data.runs.forEach(add)

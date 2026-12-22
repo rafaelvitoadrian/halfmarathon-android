@@ -54,7 +54,7 @@ Jalankan workflow **Terbitkan APK Tempo** dengan tag versi dan ID build. Workflo
 
 ## Analisis lari dan GPS 1.7
 
-Di Progres, Jurnal memakai minggu kalender Senin–Minggu. Target pribadi bersifat opsional. Beban latihan dihitung dengan metode session RPE (menit × RPE). Rekor memakai waktu sesi utuh dan prediksi memakai rumus Riegel dari tes 5 km. Check-in tanpa catatan lari tidak menambah jarak.
+Di Progres, Jurnal memakai minggu kalender Senin–Minggu. Target pribadi bersifat opsional. Beban latihan dihitung dengan metode session RPE (menit × RPE). Rekor memakai perkiraan waktu tercepat tanpa jeda untuk rute GPS atau waktu sesi utuh untuk catatan manual dan prediksi memakai rumus Riegel dari tes 5 km. Check-in tanpa catatan lari tidak menambah jarak.
 
 Di Catat, pilih Mulai GPS dan izinkan lokasi akurat. Pilih Jeda lalu Gunakan rekaman, beri nama rute dan simpan lari. Sesi GPS dengan jarak minimal 100 m dapat menyimpan satu segmen tanpa jeda. Pilih rute tersimpan untuk mengikutinya di atas gambar lintasan offline. Buka detail rute untuk membandingkan waktu dengan riwayat pribadi. Pencocokan berdasarkan arah dan kedekatan titik GPS bersifat perkiraan. Rute tersimpan di jurnal lokal dan ikut diekspor dalam JSON. Simpan cadangan dengan aman karena memuat lokasi.
 

@@ -49,3 +49,21 @@ export function splits(track: Point[]) {
   }
   return times
 }
+
+// Estimate the fastest continuous window ending at a recorded point.
+// The left cursor only advances, keeping each distance scan linear.
+export function bestWindow(track: Point[], metres: number) {
+  if (track.at(-1)![3] < metres) return
+  let left=0, best=Infinity
+  for (let right=1; right<track.length; right++) {
+    const finish=track[right]
+    const target=finish[3]-metres
+    if (target<0) continue
+    while (left+1<right && track[left+1][3]<=target) left++
+    const a=track[left], b=track[left+1]
+    if (a[4]!==finish[4] || b[3]===a[3]) continue
+    const seconds=finish[2]-a[2]-(target-a[3])/(b[3]-a[3])*(b[2]-a[2])
+    if (seconds>0) best=Math.min(best,seconds)
+  }
+  return Number.isFinite(best) ? Math.round(best) : undefined
+}

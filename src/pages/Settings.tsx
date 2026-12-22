@@ -30,7 +30,7 @@ export default function Settings({ theme, data, weeks, onChange, install, instal
     setStatus('Menyiapkan berkas…')
     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
     const isJson = type === 'json'
-    const text = isJson ? JSON.stringify(data, null, 2) : calendar(data, weeks)
+    const text = isJson ? JSON.stringify(data) : calendar(data, weeks)
     const mime = isJson ? 'application/json' : 'text/calendar'
     if (!android) {
       exportFile(isJson ? 'tempo-cadangan.json' : 'tempo-jadwal.ics', mime, text)
@@ -124,7 +124,7 @@ export default function Settings({ theme, data, weeks, onChange, install, instal
         {install ? <button className="button secondary small" onClick={install}>Pasang Tempo</button> : !installed && <p className="field-hint">Di Safari iPhone, ketuk Bagikan lalu Tambahkan ke Layar Utama. Di browser lain, gunakan opsi pasang di menu browser jika tersedia.</p>}</>}
       </section>
       <section className="panel settings-card backup-card">
-        <SectionTitle title="Cadangan dan kalender" note={android ? 'Tempo menyimpan progres di perangkat. Ekspor JSON untuk memindahkannya ke perangkat lain.' : 'Data latihan tersimpan di browser perangkat ini.'} />
+        <SectionTitle title="Cadangan dan kalender" note={android ? 'Cadangan JSON memuat progres dan koordinat rute GPS. Simpan di tempat pribadi.' : 'Data latihan tersimpan di browser perangkat ini.'} />
         <div className="backup-actions">
           <button className="button secondary small" disabled={working} onClick={() => void exportBackup('json')}><Download size={17} /> Ekspor JSON</button>
           <button className="button secondary small" disabled={working} onClick={() => void pickBackup()}><Upload size={17} /> Impor JSON</button>

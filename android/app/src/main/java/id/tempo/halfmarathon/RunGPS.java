@@ -4,11 +4,13 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.location.LocationManager;
+import android.os.Build;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.*;
 
 @CapacitorPlugin(name="RunGPS", permissions = {
-    @Permission(alias="location", strings={Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION})
+    @Permission(alias="location", strings={Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}),
+    @Permission(alias="notification", strings={Manifest.permission.POST_NOTIFICATIONS})
 })
 public class RunGPS extends Plugin {
     @PluginMethod public void control(PluginCall call) {
@@ -19,7 +21,7 @@ public class RunGPS extends Plugin {
                 requestPermissionForAlias("location", call, "granted");
                 return;
             }
-            start(call);
+            notifyIfAllowed(call);
             return;
         }
         try {
@@ -30,11 +32,17 @@ public class RunGPS extends Plugin {
     }
 
     @PermissionCallback private void granted(PluginCall call) {
-        if (getPermissionState("location") == PermissionState.GRANTED) start(call);
+        if (getPermissionState("location") == PermissionState.GRANTED) notifyIfAllowed(call);
         else call.reject("Aktifkan izin lokasi akurat untuk Tempo di Pengaturan Android.");
     }
 
-    private void start(PluginCall call) {
+    private void notifyIfAllowed(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notification") == PermissionState.PROMPT) {
+            requestPermissionForAlias("notification",call,"startRecording");
+        } else startRecording(call);
+    }
+
+    @PermissionCallback private void startRecording(PluginCall call) {
         Context context = getContext();
         try {
             if (!context.getSystemService(LocationManager.class).isProviderEnabled(LocationManager.GPS_PROVIDER)) {

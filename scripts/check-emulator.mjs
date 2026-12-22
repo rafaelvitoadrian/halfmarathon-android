@@ -158,6 +158,7 @@ async function run(theme) {
     if (theme === 'dark') {
       shell('pm','grant',pkg,'android.permission.ACCESS_COARSE_LOCATION')
       shell('pm','grant',pkg,'android.permission.ACCESS_FINE_LOCATION')
+      shell('pm','grant',pkg,'android.permission.POST_NOTIFICATIONS')
       shell('cmd','location','set-location-enabled','true')
       await evaluate('location.hash="#/catat"')
       const gpsButton = async name => {

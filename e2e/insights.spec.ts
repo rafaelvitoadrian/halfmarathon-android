@@ -23,3 +23,51 @@ test('Weekly target, journal, load, records and forecasts', async ({page}) => {
   await panel.getByText('Hapus target').click()
   await expect(panel.locator('progress')).toHaveCount(0)
 })
+
+test('Rekam, jeda, simpan segmen lalu buka kembali rute GPS dari jurnal Android', async ({page})=>{
+  await page.addInitScript(()=>{
+    let active=false, recorded=false
+    const points=Array.from({length:121},(_,i)=>[-620000,10681000+9*i,i*6,10*i,1])
+    Object.assign(window,{
+      androidBridge:{},
+      Capacitor:{
+        PluginHeaders:Object.entries({
+          RunGPS:['control'],TempoJournal:['read','save'],SystemBars:['setStyle'],
+          SkyGlass:['show','hide','systemTheme','addListener'],App:['addListener'],
+        }).map(([name,methods])=>({name,methods:methods.map(name=>({name,rtype:name==='addListener'?'callback':'promise'}))})),
+        nativeCallback:()=> 'gps-test',
+        nativePromise:async(plugin:string,method:string,args:{action:string;offset:number;text:string})=>{
+          if(plugin==='TempoJournal' && method==='read') return {text:localStorage.getItem('journal')??undefined}
+          if(plugin==='TempoJournal' && method==='save') localStorage.setItem('journal',args.text)
+          if(plugin==='RunGPS') {
+            if(args.action==='start'||args.action==='resume') active=recorded=true
+            if(args.action==='pause') active=false
+            if(args.action==='clear') active=recorded=false
+            const offset=recorded ? args.offset||0 : 0
+            return {active,id:recorded?'gps1':'',points:recorded?points.slice(offset):[],offset,signal:true,
+              elapsed:720000,meters:1200,started:Date.now()}
+          }
+          return {active:false,dark:false}
+        },
+      },
+    })
+  })
+  await page.goto('/#/catat')
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await click('Mulai GPS')
+  await click('Jeda')
+  await click('Lanjutkan')
+  await click('Jeda')
+  await click('Gunakan rekaman')
+  await page.getByLabel('Nama rute').fill('Taman')
+  await click('Buat segmen')
+  await page.getByLabel('Nama segmen').fill('Putaran')
+  await click('Simpan lari')
+  await expect(page.getByText('Sesi tersimpan.')).toBeVisible()
+  await page.reload()
+  await page.getByLabel('Ikuti rute tersimpan').selectOption({index:1})
+  await page.getByText('Lihat segmen dan waktu').click()
+  await expect(page.getByLabel('Nama segmen')).toHaveValue('Putaran')
+  await page.getByText('Waktu per kilometer').click()
+  await expect(page.getByText('Km 1',{exact:true})).toBeVisible()
+})

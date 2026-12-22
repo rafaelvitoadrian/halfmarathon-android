@@ -18,6 +18,7 @@ public class RunService extends Service implements LocationListener {
     private static double meters;
     private static int leg;
     private static boolean loaded;
+    private final HandlerThread worker = new HandlerThread("TempoGPS");
     private Location last;
     private LocationManager manager;
     private static long now() { return SystemClock.elapsedRealtime(); }
@@ -76,7 +77,8 @@ public class RunService extends Service implements LocationListener {
                     .setOngoing(true).setContentIntent(open).addAction(new Notification.Action.Builder(
                         android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),"Jeda",stop).build()).build());
                 manager = getSystemService(LocationManager.class);
-                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000,0,this);
+                if (!worker.isAlive()) worker.start();
+                manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000,0,this,worker.getLooper());
                 if (id.isEmpty()) {
                     id = UUID.randomUUID().toString();
                     started = System.currentTimeMillis();
@@ -102,6 +104,7 @@ public class RunService extends Service implements LocationListener {
         synchronized (RunService.class) {
             if (active == this) pause();
         }
+        worker.quitSafely();
         super.onDestroy();
     }
     @Override public void onProviderDisabled(String provider) {

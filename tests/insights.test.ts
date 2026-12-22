@@ -50,3 +50,12 @@ test('GPS matches forward routes and rejects shortcuts and disconnected legs',()
   data.runs[0].segment.to=200
   assert.equal(appSchema.safeParse(data).success,false)
 })
+
+test('Rekor 1 km di dalam rute 2 km mengabaikan lintasan yang melewati jeda',()=>{
+  const data=demoData()
+  const track:Point[]=Array.from({length:201},(_,i)=>[i*9,0,i<=100?i*6:600+(i-100)*4,10*i,1])
+  data.runs=[{...data.runs[0],km:2,seconds:1000,track}]
+  assert.equal(journal(data,'2027-01-22').records.get(1)?.[0].seconds,400)
+  track.forEach((p,i)=>{p[4]=1+Math.floor(i/80)})
+  assert.equal(journal(data,'2027-01-22').records.get(1),undefined)
+})

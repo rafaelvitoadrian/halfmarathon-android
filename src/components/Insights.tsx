@@ -82,11 +82,11 @@ export default function Insights({ data, today, onChange }: {
       {week.entries.some(r => r.pain) && <p>Ada keluhan nyeri. Utamakan istirahat sebelum menaikkan beban.</p>}
     </>}
     {tab === 2 && <>
-      <p>Waktu tercepat dari sesi utuh dengan jarak yang sama. Buka jarak untuk melihat tiga waktu terbaik.</p>
+      <p>Rekor GPS memakai perkiraan waktu tercepat tanpa jeda di dalam rute. Catatan manual memakai waktu sesi utuh. Buka jarak untuk melihat tiga waktu terbaik.</p>
       {distances.map(d => {
         const results = records.get(d)
         return results ? <details className="journal-day" key={d}><summary>{km(d)} <b>{clock(results[0].seconds)}</b></summary>
-          {results.slice(0,3).map(r => <div key={r.id ?? 'finish'} className="insight-line"><span>{label(r.date)}</span><b>{clock(r.seconds)}</b><span>{clock(r.seconds/r.km)}/km</span></div>)}
+          {results.slice(0,3).map(r => <div key={r.id ?? 'finish'} className="insight-line"><span>{label(r.date)}{r.gps && ' · GPS'}</span><b>{clock(r.seconds)}</b><span>{clock(r.seconds/r.km)}/km</span></div>)}
         </details> : <div key={d} className="insight-line"><b>{km(d)}</b><span>Belum tercatat</span></div>
       })}
     </>}
