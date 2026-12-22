@@ -37,6 +37,7 @@ jobs:
       - run: npx playwright test
       - name: Simpan hasil audit antarmuka
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: audit-antarmuka-android
@@ -46,12 +47,14 @@ jobs:
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: tempo-android-unsigned
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: tempo-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -96,6 +99,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: node scripts/check-emulator.mjs
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: layar-android-15
