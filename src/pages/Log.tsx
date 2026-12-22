@@ -120,7 +120,7 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
 
   return <div className="page-stack">
     <header className="page-heading"><div className="eyebrow"><ClipboardPen size={15} /> Jurnal latihan</div><h1>{edit ? 'Edit catatan' : test ? 'Catat tes 5 km' : 'Catat lari'}<span className="accent-text">.</span></h1><p>Bagaimana larimu hari ini?</p></header>
-    {!edit && <Recorder data={data} onChange={onChange} key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
+    {!edit && <Recorder distance={session?.km} data={data} onChange={onChange} key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
       reset={()=>{setGpsId('');setTrack(undefined);setSegment(undefined);setTime('');setDistance('');setRouteName('')}}
       useTrack={r=>{
         setGpsId(r.id)

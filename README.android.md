@@ -71,3 +71,12 @@ Pilih rute di Catat lalu mulai GPS. Lihat jarak dan arah belokan berikutnya saat
 Di Progres → Peringkat teman, gunakan nama grup yang sama persis. Setiap orang membuat kode dari hasil satu pekan kalender (Senin–Minggu) dan bertukar kode secara manual. Kode berisi nama grup, nama samaran, ID acak pelari, tanggal Senin, total meter, waktu terbaik 5 dan 10 km, serta penanda demo. Kode dapat dibaca dan tidak memverifikasi keaslian hasil. Entri terbaru untuk pelari dan minggu yang sama menggantikan hasil sebelumnya. Data demo dipisahkan.
 
 Untuk rilis tag vX.Y.Z, gunakan artefak tempo-android-unsigned. Jika kuota habis, job stage menaruh APK sementara di draf ci-ID_RUN. Unduh APK tersebut, tanda tangani secara lokal, lalu ikuti alur verifikasi rilis di atas. Hapus draf ci-ID_RUN setelah publikasi berhasil. Jangan menyimpan kunci privat di Git.
+
+## Tempo Run 1.9.0
+
+Buka Catat → Pengaturan lari untuk memilih target, pengumuman setiap 500 m, 1 km atau 5 menit, virtual pacer serta interval lari dan jalan. Simpan pengaturan, lalu pilih Mulai GPS. Pengaturan ikut dicadangkan dalam JSON. Jurnal lama menggunakan nilai bawaan. Gunakan Jeda → Gunakan rekaman → Simpan lari untuk mengakhiri sesi.
+
+- Audio Coach memakai suara bahasa Indonesia lokal di Android jika tersedia. Tanpa paket suara, petunjuk singkat Ogg yang dibuat dengan eSpeak NG diputar dari APK. Gunakan Coba suara untuk memeriksa volume media. Pengumuman angka dinamis membutuhkan suara Indonesia lokal. Belokan kiri, kanan, dan putar balik diperkirakan dari kedekatan GPS dengan belokan di rute yang dipilih sebelum mulai.
+- Layanan GPS menangani jeda otomatis, audio, dan interval saat layar terkunci. Setelah kira-kira 10 detik diam dengan sinyal baik, waktu aktif berhenti. Diperlukan dua pembacaan yang menunjukkan gerakan menjauh untuk lanjut otomatis. Jeda manual selalu perlu tombol Lanjutkan. Waktu berjalan dan berlari termasuk dalam waktu aktif.
+- Dashboard menampilkan pace terkini dari sekitar 30 detik terakhir pada bagian rekaman yang sama. Virtual pacer membandingkan waktu aktif dan jarak nyata dengan target konstan. Perkiraan finis memakai pace rata-rata setelah 30 meter. Ikon gembok mengunci tombol jeda di layar.
+- ID aplikasi dan penandatangan tetap sama dengan 1.8.0. Alur rilis menguji pemasangan versi lama dan pembaruan APK bertanda tangan di Android 15 sebelum publikasi.

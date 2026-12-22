@@ -7,14 +7,17 @@ import type { Course } from './StreetMap'
 import type { AppData, Point, Run } from '../domain/model'
 import { Trace } from './RouteView'
 import { android } from '../android'
+import { bends } from '../domain/navigation'
+import { CoachSettings,LiveRun,type Recording } from './Running'
+import { coachSchema,type Coach } from '../domain/coach'
 
 const StreetMap=lazy(()=>import('./StreetMap'))
-type Status = {id:string; started:number; active:boolean; elapsed:number; meters:number; points:Point[]; offset:number; signal:boolean}
-const GPS = registerPlugin<{control(opts:{action:string;id?:string;offset?:number}):Promise<Status>}>('RunGPS')
+type Status=Recording
+const GPS = registerPlugin<{control(opts:{action:string;id?:string;offset?:number;settings?:Coach;turns?:(number|string)[][]}):Promise<Status>}>('RunGPS')
 export const clearRecording=(id:string)=>GPS.control({action:'clear',id})
 
-export function Recorder({data,onChange,runs, useTrack, attached, reset, demo}:{
-  data:AppData; onChange:(value:AppData)=>Promise<boolean>; runs:Run[]; useTrack:(r:Status)=>void; attached:boolean; reset:()=>void; demo:boolean
+export function Recorder({data,distance,onChange,runs, useTrack, attached, reset, demo}:{
+  distance?:number; data:AppData; onChange:(value:AppData)=>Promise<boolean>; runs:Run[]; useTrack:(r:Status)=>void; attached:boolean; reset:()=>void; demo:boolean
 }) {
   const [status,setStatus]=useState<Status>()
   const last=useRef<Status | undefined>(undefined)
@@ -34,6 +37,13 @@ export function Recorder({data,onChange,runs, useTrack, attached, reset, demo}:{
   const course=courses.find(c=>c.id===route)
   const routes=useMemo(()=>runs.filter(r=>r.track),[runs])
   const guide=course?.points??routes.find(r=>r.id===route)?.track
+  const defaults:Coach={audio:true,autoPause:true,pacer:true,interval:1000,goal:Math.max(100,Math.round((distance || 5)*100)*10),
+    pace:Math.min(1800,Math.max(120,Math.round(data.profile.fiveK/5)+60)),run:0,walk:0}
+  const config=data.coach??defaults
+  const current=status?.id ? coachSchema.safeParse(status.settings).data??config : config
+  const [dirty,mark]=useState(false)
+  const live=useRef<HTMLDivElement>(null)
+  useEffect(()=>{if(status?.active) live.current?.scrollIntoView({block:'start'})},[status?.active])
   const point=status?.points.at(-1)
   async function refresh() {
     const prev=last.current
@@ -59,7 +69,12 @@ export function Recorder({data,onChange,runs, useTrack, attached, reset, demo}:{
     setBusy(true)
     show('')
     try {
-      await GPS.control({action,id:status?.id})
+      const recording=action==='start'||action==='resume'
+      const turns=recording && guide ? (course?.cues??bends(guide)).filter(c=>/kiri|kanan|putar balik/i.test(c.text)).slice(0,400).map(c=>{
+        const p=guide[c.index]
+        return [p[0],p[1],p[3],c.text.slice(0,100)]
+      }):[]
+      await GPS.control({action,id:status?.id,settings:recording?current:undefined,turns})
       if (action==='start'||action==='resume') await new Promise(resolve=>setTimeout(resolve,550))
       await refresh()
       if ((action==='start'||action==='resume') && !last.current?.active) show('GPS belum aktif. Periksa izin lokasi lalu coba lagi.')
@@ -70,8 +85,22 @@ export function Recorder({data,onChange,runs, useTrack, attached, reset, demo}:{
   const s=status
   const elapsed=(s?.elapsed??0)/1000
   return <section className="panel chart-card insights">
-    <h2>Rute lari</h2>
-    {(courses.length>0 || routes.length>0) && <label className="field">Ikuti rute tersimpan<select value={route} onChange={e=>pick(e.target.value)}>
+    <h2>{s?.id?'Lari langsung':'Rute lari'}</h2>
+    {android && !s?.id && <>
+      <p>{numberLabel(config.goal/1000,2)} km · {config.pacer?'Pacer '+clock(config.pace)+'/km':'Tanpa pacer'} · {config.audio?'Audio aktif':'Audio mati'}</p>
+      <div onChange={()=>mark(true)}>
+        <CoachSettings config={config} busy={busy} sample={()=>void control('sample')} save={async coach=>{
+          setBusy(true)
+          const ok=await onChange({...data,coach})
+          setBusy(false)
+          mark(!ok)
+          return ok
+        }}/>
+      </div>
+      {dirty && <p>Simpan pengaturan sebelum mulai.</p>}
+    </>}
+    {android && s?.id && <div ref={live} style={{scrollMarginTop:80}}><LiveRun s={s} config={current} control={control} busy={busy}/></div>}
+    {(courses.length>0 || routes.length>0) && <label className="field">Ikuti rute tersimpan<select disabled={s?.active} value={route} onChange={e=>pick(e.target.value)}>
       <option value="">Tanpa panduan</option>
       {courses.map(c=><option key={c.id} value={c.id}>{c.name} · {numberLabel(c.points.at(-1)![3]/1000,2)} km</option>)}
       {routes.map(r=><option key={r.id} value={r.id}>{r.routeName || dateLabel(r.date)} · {numberLabel(r.km,2)} km</option>)}
@@ -79,7 +108,7 @@ export function Recorder({data,onChange,runs, useTrack, attached, reset, demo}:{
     {guide && <Guide key={route} points={guide} cues={course?.cues} position={s?.active && s.signal ? point:undefined} />}
     <button className="button secondary" aria-expanded={street} onClick={()=>setStreet(!street)}>{street?'Tutup peta jalan':'Buka peta jalan'}</button>
     {street ? <Suspense fallback={<div className="skeleton map-canvas" role="status" aria-label="Memuat peta" />}>
-      <StreetMap guide={guide} track={s?.points} save={addCourse}/>
+      <StreetMap recording={s?.active} guide={guide} track={s?.points} save={addCourse}/>
     </Suspense> : <>
       {(guide || s?.points.length) ? <Trace track={s?.points??[]} guide={guide}/> : null}
       <p>Peta jalan memakai internet. OpenStreetMap menerima area peta yang dibuka.</p>
@@ -91,14 +120,10 @@ export function Recorder({data,onChange,runs, useTrack, attached, reset, demo}:{
     </div> : <button className="text-link" onClick={()=>setDeleting(true)}>Hapus rute</button>)}
     {android && <>
       {!s?.id && <p>GPS merekam sampai dijeda, termasuk saat layar terkunci. Rute ikut tersimpan di cadangan JSON.{demo && ' Anda sedang memakai data demo. Buat profil agar rekaman tidak hilang saat beralih.'}</p>}
-      {s?.id && <>
-        <div className="insight-line"><strong className="insight-value">{numberLabel(s.meters/1000,2)} km</strong><b>{clock(elapsed,true)}</b><span>{s.meters>0 ? clock(elapsed*1000/s.meters) : '—'}/km</span></div>
-        <p>{s.active ? s.signal?'Merekam lokasi':'Menunggu sinyal GPS yang akurat…':'Rekaman dijeda'}</p>
-      </>}
       {error && <p role="alert">{error}</p>}
       {discard ? <div className="form-actions"><button disabled={busy} className="button primary" onClick={()=>control('clear')}>Buang rekaman</button><button className="button secondary" onClick={()=>confirm(false)}>Batal</button></div>
       : <div className="form-actions">
-        {!attached && <button disabled={busy || !s} className="button primary" onClick={()=>control(!s?.id?'start':s.active?'pause':'resume')}>{busy?'Menyiapkan…':!s?.id?'Mulai GPS':s.active?'Jeda':'Lanjutkan'}</button>}
+        {!attached && !s?.active && <button disabled={busy || !s || dirty} className="button primary" onClick={()=>control(!s?.id?'start':'resume')}>{busy?'Menyiapkan…':!s?.id?'Mulai GPS':'Lanjutkan'}</button>}
         {s?.id && !s.active && <>
           {!attached && <button disabled={busy || s.meters<10 || elapsed>86400} className="button secondary" onClick={()=>useTrack(s)}>Gunakan rekaman</button>}
           <button disabled={busy} className="text-link" onClick={()=>confirm(true)}>Buang</button>

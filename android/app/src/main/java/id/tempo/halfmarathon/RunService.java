@@ -20,9 +20,27 @@ public class RunService extends Service implements LocationListener {
     private static boolean loaded;
     private final HandlerThread worker = new HandlerThread("TempoGPS");
     private Location last;
+    private long lastFix;
+    private MotionGate gate;
+    private RunCoach coach;
+    private Handler ticker;
+    private Notification.Builder notification;
+    private boolean hasSignal(){return lastFix!=0 && now()-lastFix<15000;}
+    private static JSONObject settings=new JSONObject();
+    private static JSONArray turns=new JSONArray();
+    private final Runnable pulse=new Runnable(){
+        @Override public void run(){
+            synchronized(RunService.class){
+                if(active!=RunService.this) return;
+                if(duration()>=86399000){pause();return;}
+                if(!gate.paused() && now()-coach.stamp>4000) coach.tick(meters,duration(),hasSignal());
+                ticker.postDelayed(this,1000);
+            }
+        }
+    };
     private LocationManager manager;
     private static long now() { return SystemClock.elapsedRealtime(); }
-    private static long duration() { return elapsed + (active == null ? 0 : now()-since); }
+    private static long duration() { return elapsed + (active == null || active.gate.paused() ? 0 : now()-since); }
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("run-gps",MODE_PRIVATE); }
 
     private static void restore(Context c) throws JSONException {
@@ -34,6 +52,8 @@ public class RunService extends Service implements LocationListener {
         elapsed = p.getLong("elapsed",0);
         meters = p.getFloat("meters",0);
         leg = p.getInt("leg",0);
+        settings=new JSONObject(p.getString("settings","{}"));
+        turns=new JSONArray(p.getString("turns","[]"));
         loaded = true;
     }
     private static void checkpoint(Context c) {
@@ -52,9 +72,12 @@ public class RunService extends Service implements LocationListener {
         JSONArray delta = new JSONArray();
         int from = id.equals(expected) && offset >= 0 && offset <= points.length() ? offset : 0;
         for (int i=from;i<points.length();i++) delta.put(points.get(i));
-        return new JSObject().put("id",id).put("started",started).put("active",active!=null)
+        return new JSObject().put("autoPaused",active!=null && active.gate.paused())
+            .put("settings",settings)
+            .put("cue",active!=null && now()-active.coach.stamp<8000?active.coach.message:"")
+            .put("id",id).put("started",started).put("active",active!=null)
             .put("elapsed",duration()).put("meters",meters).put("offset",from).put("points",delta)
-            .put("signal",active!=null && active.last!=null && now()-active.last.getElapsedRealtimeNanos()/1000000 < 20000);
+            .put("signal",active!=null && active.hasSignal());
     }
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -72,10 +95,11 @@ public class RunService extends Service implements LocationListener {
                 notifications.createNotificationChannel(new NotificationChannel("gps","Rekaman lari",NotificationManager.IMPORTANCE_LOW));
                 PendingIntent open = PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
                 PendingIntent stop = PendingIntent.getService(this,1,new Intent(this,RunService.class).setAction("pause"),PendingIntent.FLAG_IMMUTABLE);
-                startForeground(71,new Notification.Builder(this,"gps").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                notification=new Notification.Builder(this,"gps").setSmallIcon(android.R.drawable.ic_menu_mylocation)
                     .setContentTitle("Tempo merekam lari").setContentText("Buka Catat untuk melihat rute dan menyimpan sesi.")
                     .setOngoing(true).setContentIntent(open).addAction(new Notification.Action.Builder(
-                        android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),"Jeda",stop).build()).build());
+                        android.graphics.drawable.Icon.createWithResource(this,android.R.drawable.ic_media_pause),"Jeda",stop).build());
+                startForeground(71,notification.build());
                 manager = getSystemService(LocationManager.class);
                 if (!worker.isAlive()) worker.start();
                 manager.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000,0,this,worker.getLooper());
@@ -83,10 +107,20 @@ public class RunService extends Service implements LocationListener {
                     id = UUID.randomUUID().toString();
                     started = System.currentTimeMillis();
                 }
+                if(intent.hasExtra("settings")) settings=new JSONObject(intent.getStringExtra("settings"));
+                if(intent.hasExtra("turns")) turns=new JSONArray(intent.getStringExtra("turns"));
+                prefs(this).edit().putString("settings",settings.toString()).putString("turns",turns.toString()).apply();
+                gate=new MotionGate();
+                coach=new RunCoach(this,settings,turns,meters,elapsed);
+                lastFix=0;
                 since = now();
                 active = this;
                 leg++;
                 last = null;
+                boolean resumed=elapsed>0;
+                coach.cue(resumed?"Lanjutkan berlari.":"Mulai berlari. Jaga ritme yang nyaman.",resumed?R.raw.coach_resume:R.raw.coach_start);
+                ticker=new Handler(worker.getLooper());
+                ticker.postDelayed(pulse,1000);
                 checkpoint(this);
             } catch (Exception e) { stopSelf(); }
             return START_NOT_STICKY;
@@ -95,6 +129,8 @@ public class RunService extends Service implements LocationListener {
     private void pause() {
         elapsed = duration();
         active = null;
+        ticker.removeCallbacks(pulse);
+        coach.close();
         manager.removeUpdates(this);
         checkpoint(this);
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -117,15 +153,36 @@ public class RunService extends Service implements LocationListener {
             if (active != this) return;
             if (duration() >= 86399000 || points.length() >= 18000 || meters >= 149900) { pause(); return; }
             if (!p.hasAccuracy() || p.getAccuracy()>25 || now()-p.getElapsedRealtimeNanos()/1000000 > 10000) return;
+            long fix=p.getElapsedRealtimeNanos()/1000000;
+            if(fix<=lastFix) return;
+            lastFix=fix;
+            double distance=last==null?0:last.distanceTo(p);
+            MotionGate.Result motion=gate.update(fix,distance,p.getAccuracy(),coach.autoPause);
+            if(motion==MotionGate.Result.STOP){
+                elapsed+=now()-since;
+                coach.cue("Jeda otomatis.",R.raw.coach_pause);
+                startForeground(71,notification.setContentTitle("Jeda otomatis · menunggu gerakan").build());
+                checkpoint(this);
+                return;
+            }
+            if(motion==MotionGate.Result.HOLD || motion==MotionGate.Result.STILL) return;
+            if(motion==MotionGate.Result.RESUME){
+                since=now();
+                leg++;
+                last=null;
+                coach.cue("Lanjutkan berlari.",R.raw.coach_resume);
+                startForeground(71,notification.setContentTitle("Tempo merekam lari").build());
+            }
             if (last != null) {
                 double seconds = (p.getElapsedRealtimeNanos()-last.getElapsedRealtimeNanos())/1e9;
-                double distance = last.distanceTo(p);
+
                 if (seconds<=0 || distance<4) return;
                 if (seconds>30) leg++;
                 else if (distance/seconds>10) return;
                 else meters += distance;
             }
             last = p;
+            coach.turn(p,meters);
             points.put(new JSONArray().put(Math.round(p.getLatitude()*1e5)).put(Math.round(p.getLongitude()*1e5))
                 .put(Math.round(duration()/1000.0)).put(Math.round(meters)).put(leg));
             if (points.length()%5==1) checkpoint(this);

@@ -323,3 +323,23 @@ button.week-day .day-run { color: var(--accent-strong); }
 .rank-row { display:grid; grid-template-columns:32px 1fr auto; gap:10px; align-items:center; overflow-wrap:anywhere; min-height:44px; border-bottom:1px solid var(--border) }
 .rank-row strong { border-radius:50%; background:var(--peach); color:var(--accent-strong); text-align:center; line-height:32px }
 .insights { overflow-wrap:anywhere }
+.coach-options,.live-run,.live-race { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.coach-settings summary { font-weight:800; display:flex; gap:8px; align-items:center }
+.coach-settings summary:after { content:'＋'; margin-left:auto }
+.coach-settings[open] summary:after { content:'−' }
+.coach-toggle,.live-phase { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:700 }
+.coach-toggle input { width:22px; height:22px; accent-color:var(--accent-strong) }
+.coach-pair,.live-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.coach-pair input { min-width:0; width:100% }
+.live-run { font-variant-numeric:tabular-nums; scroll-margin-top:80px; padding-bottom:8px }
+.live-status { font-weight:800; color:var(--accent-strong); font-size:16px }
+.live-distance { text-align:center; font-size:19px; font-weight:700 }
+.live-distance .insight-value { font-size:clamp(48px,16vw,78px); letter-spacing:-.065em; line-height:1.12 }
+.live-stats { grid-template-columns:1.35fr 1fr 1fr; text-align:center; gap:4px; color:var(--muted); font-size:12px }
+.live-stats b { display:block; font-size:clamp(16px,5vw,23px); color:var(--text); letter-spacing:-.045em }
+.live-phase { justify-content:center; border-radius:16px; background:var(--peach); color:var(--accent-strong); font-size:21px }
+.live-race { padding:14px; background:var(--bg); border-radius:18px; gap:8px; font-size:13px }
+.lane { background:var(--border); border-radius:10px; overflow:hidden }
+.lane i { display:block; height:10px; background:var(--accent); border-radius:10px; transform-origin:left }
+.ghost i { background:var(--text); height:6px }
+.live-run .button { min-height:56px; font-size:18px }

@@ -6,7 +6,7 @@ import { coordinate, walkingRoute, type Coordinate } from '../domain/navigation'
 import { numberLabel } from '../domain/date'
 
 export type Course=NonNullable<AppData['courses']>[number]
-type Props={guide?:Point[];track?:Point[];save:(c:Course)=>Promise<boolean>}
+type Props={recording?:boolean;guide?:Point[];track?:Point[];save:(c:Course)=>Promise<boolean>}
 function lines(points:Point[]) {
   const result:Coordinate[][]=[]
   for(const [i,p] of points.entries()){
@@ -15,7 +15,7 @@ function lines(points:Point[]) {
   }
   return result
 }
-export default function StreetMap({guide,track,save}:Props) {
+export default function StreetMap({guide,track,save,recording}:Props) {
   const element=useRef<HTMLDivElement>(null)
   const map=useRef<L.Map|null>(null)
   const [offline,setOffline]=useState(!navigator.onLine)
@@ -74,6 +74,7 @@ export default function StreetMap({guide,track,save}:Props) {
     if(follow&&!planning) view.panTo(coordinate(last),{animate:false})
     return ()=>{layer.remove()}
   },[last,track,planning,follow])
+  useEffect(()=>{if(recording)reset()},[recording])
   function locate(){
     if(last){map.current?.setView(coordinate(last),17);setFollow(true);return}
     if(!navigator.geolocation) {report('Lokasi belum tersedia. Geser peta ke titik mulai.');return}
@@ -110,7 +111,7 @@ export default function StreetMap({guide,track,save}:Props) {
     {offline && <p role="status">Peta jalan belum termuat. Garis rute tersimpan tetap tersedia.</p>}
     <div className="insight-line">
       <button className="text-link" onClick={locate}>Lokasi saya</button>
-      <button className="button secondary" disabled={busy} onClick={()=>planning?reset():plan(true)}>{planning?'Batal':'Buat rute'}</button>
+      <button className="button secondary" disabled={busy||recording} onClick={()=>planning?reset():plan(true)}>{planning?'Batal':'Buat rute'}</button>
     </div>
     {planning && <>
       <p>Ketuk titik awal dan tujuan di peta. Tambahkan hingga 8 titik berurutan. Saat dihitung, koordinat pilihan dikirim ke routing.openstreetmap.de.</p>

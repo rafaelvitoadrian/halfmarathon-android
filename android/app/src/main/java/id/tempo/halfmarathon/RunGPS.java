@@ -13,9 +13,20 @@ import com.getcapacitor.annotation.*;
     @Permission(alias="notification", strings={Manifest.permission.POST_NOTIFICATIONS})
 })
 public class RunGPS extends Plugin {
+    private CoachVoice preview;
+    @Override protected void handleOnDestroy() {
+        if (preview!=null) preview.close();
+        super.handleOnDestroy();
+    }
     @PluginMethod public void control(PluginCall call) {
         Context context = getContext();
         String action = call.getString("action", "status");
+        if (action.equals("sample")) {
+            if (preview==null) preview=new CoachVoice(context);
+            preview.say("Panduan suara bahasa Indonesia aktif.",R.raw.coach_ready);
+            call.resolve();
+            return;
+        }
         if (action.equals("start") || action.equals("resume")) {
             if (getPermissionState("location") != PermissionState.GRANTED) {
                 requestPermissionForAlias("location", call, "granted");
@@ -49,7 +60,11 @@ public class RunGPS extends Plugin {
                 call.reject("Aktifkan GPS di Pengaturan Android.");
                 return;
             }
-            context.startForegroundService(new Intent(context,RunService.class).setAction(call.getString("action")));
+            if(preview!=null) { preview.close();preview=null; }
+            Intent intent=new Intent(context,RunService.class).setAction(call.getString("action"));
+            if(call.getObject("settings")!=null) intent.putExtra("settings",call.getObject("settings").toString());
+            if(call.getArray("turns")!=null) intent.putExtra("turns",call.getArray("turns").toString());
+            context.startForegroundService(intent);
             call.resolve();
         } catch (RuntimeException error) {
             call.reject("Buka Tempo di layar dan periksa izin lokasi.");
