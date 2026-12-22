@@ -7,7 +7,7 @@ export function Trace({ track, guide = [], highlight = [] }: { track: Point[]; g
   const origin = guide[0] ?? track[0]
   if (!origin) return null
   const longitude = Math.cos(origin[0]*Math.PI/18000000)
-  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+  let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity
   for (const points of [guide,track]) for (const p of points) {
     left=Math.min(left,p[1]); right=Math.max(right,p[1]); top=Math.max(top,p[0]); bottom=Math.min(bottom,p[0])
   }

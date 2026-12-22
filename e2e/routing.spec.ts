@@ -21,6 +21,7 @@ test('Rute jalan kaki tersimpan dengan petunjuk saat offline',async({page})=>{
   await page.getByText('Simpan dan ikuti').click()
   await expect(page.getByText('Petunjuk jalan kaki')).toBeVisible()
   await page.reload()
+  await expect(page.locator('.insights .route-map path').first()).toHaveAttribute('d', /^M[0-9.]+ [0-9.]+L[0-9.]+ [0-9.]+/)
   await page.getByText('Petunjuk jalan kaki').click()
   await expect(page.getByText('Belok kiri · Melati')).toBeVisible()
   await page.getByText('Hapus rute',{exact:true}).click()

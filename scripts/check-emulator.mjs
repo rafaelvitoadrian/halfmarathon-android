@@ -165,8 +165,8 @@ async function run(theme) {
       shell('cmd','location','set-location-enabled','true')
       await evaluate('location.hash="#/catat"')
       const gpsButton = async name => {
-        await until(()=>evaluate('Array.from(document.querySelectorAll(".insights button")).some(b=>!b.disabled && b.textContent==='+JSON.stringify(name)+')'), name)
-        await evaluate('Array.from(document.querySelectorAll(".insights button")).find(b=>b.textContent==='+JSON.stringify(name)+').click();true')
+        await until(()=>evaluate('Array.from(document.querySelectorAll(".insights button")).some(b=>!b.disabled && b.textContent.trim()==='+JSON.stringify(name)+')'), name)
+        await evaluate('Array.from(document.querySelectorAll(".insights button")).find(b=>b.textContent.trim()==='+JSON.stringify(name)+').click();true')
       }
       // Use a deterministic pedestrian route and simulated GPS on the Android emulator.
       await evaluate(`(() => {
