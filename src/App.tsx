@@ -217,7 +217,7 @@ function RoutesView({ journal }: { journal?: Journal }) {
             <Route index element={<Dashboard onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
             <Route path="/program" element={<Program onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} />} />
             <Route path="/catat" element={<Log data={data} weeks={weeks} today={today} onSave={record} />} />
-            <Route path="/progres" element={<Progress data={data} weeks={weeks} today={today} reduced={reduced} previewBadge={badgePreview} />} />
+            <Route path="/progres" element={<Progress onChange={setData} data={data} weeks={weeks} today={today} reduced={reduced} previewBadge={badgePreview} />} />
             <Route path="/pengaturan" element={<Settings theme={theme} data={data} weeks={weeks} onChange={setData} install={onInstall} installed={installed} />} />
             <Route path="/race" element={<Race data={data} today={today} reduced={reduced} onFinish={recordFinish} />} />
             <Route path="/onboarding" element={<Onboarding onFinish={finishOnboarding} reduced={reduced} replacing={!data.demo} />} />

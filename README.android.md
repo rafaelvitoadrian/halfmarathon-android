@@ -51,3 +51,11 @@ Untuk memasang build debug pada emulator atau perangkat yang sudah tersambung me
 Workflow **Uji dan build Android** menjalankan unit test, lint, serta build APK debug dan APK rilis pada perubahan `main`, pull request, dan tag versi. Pemeriksaan antarmuka dijalankan di Chromium dan emulator Android 15. Lihat artefak `layar-android-15` untuk memeriksa kedua tema. Unduh artefak `tempo-android-unsigned` dari build yang lulus untuk menandatangani APK dengan keystore Tempo. Buat draft GitHub Release untuk tag itu dan simpan APK bertanda tangan di akar cabang privat sementara `release-assets/vX.Y.Z` dengan nama `Tempo-Android-vX.Y.Z.apk`.
 
 Jalankan workflow **Terbitkan APK Tempo** dengan tag versi dan ID build. Workflow mencocokkan tag dengan commit build, memverifikasi sertifikat dan isi APK terhadap artefak CI, lalu mengunggah APK dan menerbitkan draft sebagai release terbaru. Hapus cabang sementara setelah rilis berhasil. Penandatanganan dilakukan di lingkungan yang menyimpan keystore agar kunci tetap berada di luar repositori.
+
+## Analisis lari dan GPS 1.7
+
+Di Progres, Jurnal memakai minggu kalender Senin–Minggu. Target pribadi bersifat opsional. Beban latihan dihitung dengan metode session RPE (menit × RPE). Rekor memakai waktu sesi utuh dan prediksi memakai rumus Riegel dari tes 5 km. Check-in tanpa catatan lari tidak menambah jarak.
+
+Di Catat, pilih Mulai GPS dan izinkan lokasi akurat. Pilih Jeda lalu Gunakan rekaman, beri nama rute dan simpan lari. Sesi GPS dengan jarak minimal 100 m dapat menyimpan satu segmen tanpa jeda. Pilih rute tersimpan untuk mengikutinya di atas gambar lintasan offline. Buka detail rute untuk membandingkan waktu dengan riwayat pribadi. Pencocokan berdasarkan arah dan kedekatan titik GPS bersifat perkiraan. Rute tersimpan di jurnal lokal dan ikut diekspor dalam JSON. Simpan cadangan dengan aman karena memuat lokasi.
+
+APK debug bernama Tempo Uji memakai ID aplikasi tersendiri. Gunakan ekspor dan impor JSON untuk menyalin latihan dari Tempo. Jangan memulihkan file yang memuat rute di Tempo 1.6 karena versi lama mengabaikan kolom baru.

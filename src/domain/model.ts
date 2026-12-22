@@ -20,7 +20,15 @@ export const profileSchema = z.object({
   message: 'Pilih tanggal race pada atau setelah tanggal mulai, maksimal dua tahun.',
 })
 
+// Lat/lng in 1e-5 degrees, active seconds, cumulative metres, continuous leg.
+const point = z.tuple([z.int().min(-9000000).max(9000000), z.int().min(-18000000).max(18000000),
+  z.int().min(0).max(86400), z.int().min(0).max(151000), z.int().nonnegative()])
+export type Point = z.infer<typeof point>
 const runSchema = z.object({
+  track: z.array(point).min(2).max(18000).refine(points => points.every((p,i) =>
+    !i || (p[2] >= points[i-1][2] && p[3] >= points[i-1][3] && p[4] >= points[i-1][4]))).optional(),
+  routeName: z.string().max(60).optional(),
+  segment: z.object({ name: z.string().min(1).max(60), from: z.int().nonnegative(), to: z.int().positive() }).optional(),
   id: z.string().min(1).max(100),
   sessionId: z.string().min(1).max(100).optional(),
   date: iso,
@@ -31,7 +39,8 @@ const runSchema = z.object({
   pain: z.boolean(),
   nonstop: z.boolean(),
   retest: z.boolean(),
-})
+}).refine(r => !r.segment || !!r.track && r.segment.from < r.segment.to && r.segment.to < r.track.length &&
+  r.track[r.segment.from][4] === r.track[r.segment.to][4] && r.track[r.segment.to][3]-r.track[r.segment.from][3] >= 100)
 const testSchema = z.object({ id: z.string().min(1).max(100), date: iso, seconds: seconds.min(300).max(10_800) })
 const restartSchema = z.object({
   from: iso,
@@ -46,6 +55,7 @@ export const appSchema = z.object({
   training: trainingSchema.default(defaultTraining),
   runs: z.array(runSchema).max(JOURNAL_ITEMS),
   tests: z.array(testSchema).max(JOURNAL_ITEMS),
+  weeklyKm: z.number().positive().max(1000).optional(),
   checkedSessions: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}-(run|long|strength)$/)).max(JOURNAL_ITEMS).optional(),
   skipped: z.array(z.string().min(1).max(100)).max(JOURNAL_ITEMS),
   restarts: z.array(restartSchema).max(106),

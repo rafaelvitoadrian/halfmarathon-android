@@ -1,3 +1,6 @@
+import { Recorder, clearRecording } from '../components/Recorder'
+import { RouteView } from '../components/RouteView'
+import { android } from '../android'
 import { memo, useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowLeft, Check, ClipboardPen, Gauge, Save } from 'lucide-react'
@@ -27,6 +30,10 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
   const [date, setDate] = useState(edit?.date ?? today)
   const [distance, setDistance] = useState(String(edit?.km ?? (initialTest ? 5 : selected?.km || '')))
   const [time, setTime] = useState(edit ? clock(edit.seconds) : '')
+  const [track, setTrack] = useState(edit?.track)
+  const [segment, setSegment] = useState(edit?.segment)
+  const [routeName, setRouteName] = useState(edit?.routeName ?? '')
+  const [gpsId, setGpsId] = useState('')
   const [rpe, setRpe] = useState(edit?.rpe ?? 4)
   const [pain, setPain] = useState(edit?.pain ?? false)
   const [nonstop, setNonstop] = useState(edit?.nonstop ?? false)
@@ -49,11 +56,11 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
     setSessionId(id)
     setSaved(false)
     const next = sessionFor(weeks, id)
-    if (next) {
+    if (next && !track) {
       setDistance(String(next.kind === 'test' ? 5 : next.km))
       setTest(next.kind === 'test')
     }
-  }, [weeks])
+  }, [weeks,track])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -74,11 +81,15 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
       setMessage('Tanggal catatan harus sama dengan atau setelah tanggal sesi yang dipilih.')
       return
     }
+    if (segment && track && (!segment.name.trim() || track[segment.to][3]-track[segment.from][3]<100 || track[segment.to][4]!==track[segment.from][4])) {
+      setMessage('Beri nama segmen dan pilih minimal 100 meter tanpa jeda.')
+      return
+    }
     setMessage('')
     setSaving(true)
     const id = edit?.id ?? draftId.current ?? crypto.randomUUID()
     draftId.current = id
-    const run = { id, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
+    const run = { id, track, segment, routeName: track ? routeName.trim() : undefined, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
     // Let the pending label paint before recalculating milestones and writing the journal.
     await new Promise<void>(resolve => {
       const timeout = window.setTimeout(resolve, 80)
@@ -89,6 +100,13 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
     if (!committed) {
       setMessage('Tempo gagal menyimpan catatan. Coba lagi, atau ekspor JSON dari Pengaturan.')
       return
+    }
+    if (gpsId) {
+      await clearRecording(gpsId).catch(()=>setMessage('Sesi tersimpan. Buang sisa rekaman GPS sebelum memulai lagi.'))
+      setGpsId('')
+      setTrack(undefined)
+      setSegment(undefined)
+      setRouteName('')
     }
     draftId.current = undefined
     if (!edit) {
@@ -102,9 +120,27 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
 
   return <div className="page-stack">
     <header className="page-heading"><div className="eyebrow"><ClipboardPen size={15} /> Jurnal latihan</div><h1>{edit ? 'Edit catatan' : test ? 'Catat tes 5 km' : 'Catat lari'}<span className="accent-text">.</span></h1><p>Bagaimana larimu hari ini?</p></header>
+    {!edit && (android || data.runs.some(r=>r.track)) && <Recorder key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
+      reset={()=>{setGpsId('');setTrack(undefined);setSegment(undefined);setTime('');setDistance('');setRouteName('')}}
+      useTrack={r=>{
+        setGpsId(r.id)
+        setTrack(r.points)
+        setDistance(String(Math.min(150,Math.round(r.meters/10)/100)))
+        setTime(clock(r.elapsed/1000,true))
+        setSaved(false)
+        setTest(false)
+        if (!data.demo) {
+          const d = new Date(r.started)
+          setDate(new Date(r.started-d.getTimezoneOffset()*60000).toISOString().slice(0,10))
+        }
+      }} />}
     <div className="log-layout">
       <form className="panel form-panel" onSubmit={submit} onChange={() => setSaved(false)}>
         <SectionTitle title="Detail sesi" note={session ? kindInfo[session.kind] + ' · ' + dateLabel(session.date) : 'Pilih jadwal atau catat lari mandiri.'} />
+        {track && <>
+          <label className="field">Nama rute<input maxLength={60} value={routeName} onChange={e=>setRouteName(e.target.value)} placeholder="Contoh: Taman kota" /></label>
+          <RouteView track={track} segment={segment} runs={data.runs} setSegment={s=>{setSegment(s);setSaved(false)}} />
+        </>}
         <SessionPicker id={sessionId} choose={choose} options={choices} />
         <div className="form-grid">
           <label className="field">Tanggal lari<input type="date" required min="2000-01-01" max={today} value={date} onChange={event => setDate(event.target.value)} /></label>

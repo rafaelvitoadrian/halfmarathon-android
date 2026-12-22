@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle state) {
         registerPlugin(TempoJournalPlugin.class);
         registerPlugin(SkyGlassPlugin.class);
+        registerPlugin(RunGPS.class);
         super.onCreate(state);
     }
 }

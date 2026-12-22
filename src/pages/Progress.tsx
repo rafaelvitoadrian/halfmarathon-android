@@ -1,3 +1,4 @@
+import Insights from "../components/Insights"
 import { useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -12,7 +13,8 @@ import { badges, earned } from '../domain/state'
 
 const tick = { fill: 'var(--muted)', fontSize: 11 }
 
-export default function Progress({ data, weeks, today, reduced, previewBadge }: {
+export default function Progress({ onChange, data, weeks, today, reduced, previewBadge }: {
+  onChange: (next: AppData) => Promise<boolean>
   data: AppData; weeks: Week[]; today: string; reduced: boolean; previewBadge: (title: string) => void
 }) {
   const barRef = useRef<HTMLDivElement>(null)
@@ -55,6 +57,7 @@ export default function Progress({ data, weeks, today, reduced, previewBadge }: 
         <p>COT {clock(data.profile.cot, true)} · Selisih {clock(Math.abs(delta), true)} {delta >= 0 ? 'lebih cepat' : 'lebih lambat'}</p>
       </div>
     </div>
+    <Insights data={data} today={today} onChange={onChange} />
     <div className="chart-grid">
       <section className="panel chart-card"><SectionTitle title="Jarak per minggu" note="Total km tercatat · hingga 12 minggu terakhir" />
         {(data.runs.length || data.raceFinish) && history.length ? <div ref={barRef} className={'chart-body bar-chart ' + (barVisible || reduced ? 'chart-ready' : '')}><ResponsiveContainer width="100%" height="100%" minWidth={0}>

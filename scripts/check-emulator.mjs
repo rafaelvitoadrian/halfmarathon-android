@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 const folder = 'test-results/emulator'
 mkdirSync(folder, { recursive: true })
-const pkg = 'id.tempo.halfmarathon'
+const pkg = 'id.tempo.halfmarathon.preview'
 const adb = (...args) => execFileSync('adb', args, { timeout: 80000, maxBuffer: 16000000 })
 const shell = (...args) => adb('shell', ...args).toString().trim()
 assert.equal(shell('getprop', 'ro.kernel.qemu'), '1', 'Requires a disposable emulator')
@@ -66,7 +66,7 @@ async function run(theme) {
   shell('cmd', 'uimode', 'night', theme === 'dark' ? 'yes' : 'no')
   await wait(3500)
   console.log('Requested mode', theme, shell('cmd','uimode','night'))
-  console.log(shell('am', 'start', '-n', pkg + '/.MainActivity'))
+  console.log(shell('am', 'start', '-n', pkg + '/id.tempo.halfmarathon.MainActivity'))
   await wait(7500)
   const { socket, evaluate, send } = await openWebView()
   console.log('WebView ready', await evaluate('[document.readyState,location.hash,document.documentElement.dataset.theme,document.body.innerText.slice(0,120)]'))
@@ -155,6 +155,30 @@ async function run(theme) {
     await has('.onboarding-form input[type=date]')
     const journal = JSON.parse(shell('run-as', pkg, 'cat', 'files/tempo-progress.json'))
     assert(journal.demo && journal.runs.length > 0)
+    if (theme === 'dark') {
+      shell('pm','grant',pkg,'android.permission.ACCESS_COARSE_LOCATION')
+      shell('pm','grant',pkg,'android.permission.ACCESS_FINE_LOCATION')
+      shell('cmd','location','set-location-enabled','true')
+      await evaluate('location.hash="#/catat"')
+      const gpsButton = async name => {
+        await until(()=>evaluate('Array.from(document.querySelectorAll(".insights button")).some(b=>!b.disabled && b.textContent==='+JSON.stringify(name)+')'), name)
+        await evaluate('Array.from(document.querySelectorAll(".insights button")).find(b=>b.textContent==='+JSON.stringify(name)+').click();true')
+      }
+      await gpsButton('Mulai GPS')
+      await has('.insights .insight-value')
+      const fix = async longitude => {
+        adb('emu','geo','fix',String(longitude),'-6.20000')
+        await wait(3100)
+      }
+      for(let i=0;i<6;i++) await fix(106.81 + i*0.00009)
+      await gpsButton('Jeda')
+      await gpsButton('Lanjutkan')
+      await gpsButton('Jeda')
+      await gpsButton('Gunakan rekaman')
+      await snap('22-gps','.form-panel .route-map')
+      await click('.form-panel button[type=submit]')
+      await until(()=>readJournal().runs.some(r=>r.track?.length>=2 && r.km>=0.01),'Rute GPS belum tersimpan')
+    }
   } finally { socket.close() }
 }
 try {
