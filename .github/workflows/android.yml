@@ -1,11 +1,6 @@
 name: Uji dan build Android
 
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -13,6 +8,8 @@ permissions:
 
 jobs:
   build:
+    permissions:
+      contents: write
     name: Uji dan buat APK
     runs-on: ubuntu-latest
     steps:
@@ -35,31 +32,18 @@ jobs:
       - run: npm run android:sync
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
-      - name: Simpan hasil audit antarmuka
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: audit-antarmuka-android
-          path: test-results/
-          retention-days: 7
       - name: Jalankan tes dan build Android
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: tempo-android-unsigned
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: tempo-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Siapkan draf APK uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=Tempo-Uji-1.7.0.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$file"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$file"
+          sha256sum "$file"
+          gh release create "preview-$GITHUB_RUN_ID" --target "$GITHUB_SHA" --prerelease --draft --title "Tempo Uji 1.7.0" "$file"
 
   emulator:
     name: Uji layar di Android 15
@@ -98,10 +82,3 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: node scripts/check-emulator.mjs
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        if: always()
-        with:
-          name: layar-android-15
-          path: test-results/emulator
-          retention-days: 14
