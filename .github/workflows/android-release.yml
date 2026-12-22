@@ -28,7 +28,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
       BUILD_RUN: ${{ inputs.build_run_id }}
-      SIGNER_SHA256: 223f76a94c29328ad529f41ce07bfec61a91ab72da3c04ae434b295b0ed00547
+      SIGNER_SHA256: f055c6b6b597971bbc65f3c9c1fd552bc0a31dcf83974d89dabbf9b517090793
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,7 +48,11 @@ jobs:
           commit=$(git rev-parse "refs/tags/${TAG}^{commit}")
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" |
             jq -e --arg head "$commit" '.head_sha == $head and .conclusion == "success" and .path == ".github/workflows/android.yml"'
-          gh run download "$BUILD_RUN" -n tempo-android-unsigned -D unsigned
+          if ! gh run download "$BUILD_RUN" -n tempo-android-unsigned -D unsigned; then
+            gh release view "ci-$BUILD_RUN" --json isDraft,targetCommitish |
+              jq -e --arg head "$commit" '.isDraft and .targetCommitish == $head'
+            gh release download "ci-$BUILD_RUN" -p app-release-unsigned.apk -D unsigned
+          fi
           gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true
           git fetch --no-tags origin "refs/heads/release-assets/$TAG"
           mkdir -p signed

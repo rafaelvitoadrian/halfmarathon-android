@@ -11,8 +11,8 @@ import { clock, dateLabel, numberLabel, parseClock } from '../domain/date'
 import { kindInfo, type AppData, type Run, type Session, type Week } from '../domain/model'
 import { runFor, sessionFor } from '../domain/state'
 
-export default function Log({ data, weeks, today, onSave }: {
-  data: AppData; weeks: Week[]; today: string; onSave: (run: Run) => Promise<boolean>
+export default function Log({ data, weeks, today, onChange, onSave }: {
+  data: AppData; weeks: Week[]; today: string; onChange:(value:AppData)=>Promise<boolean>; onSave: (run: Run) => Promise<boolean>
 }) {
   const [params] = useSearchParams()
   const editId = params.get('edit')
@@ -20,11 +20,11 @@ export default function Log({ data, weeks, today, onSave }: {
   const selected = sessionFor(weeks, params.get('sesi') ?? edit?.sessionId)
   const retest = params.get('tes') === '1' || selected?.kind === 'test' || edit?.retest
   return <LogForm key={(edit?.id ?? selected?.id ?? 'bebas') + String(Boolean(retest))} data={data} weeks={weeks} today={today}
-    onSave={onSave} edit={edit} selected={selected} initialTest={Boolean(retest)} />
+    onChange={onChange} onSave={onSave} edit={edit} selected={selected} initialTest={Boolean(retest)} />
 }
 
-function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
-  data: AppData; weeks: Week[]; today: string; onSave: (run: Run) => Promise<boolean>; edit?: Run; selected?: Session; initialTest: boolean
+function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initialTest }: {
+  data: AppData; weeks: Week[]; today: string; onChange:(value:AppData)=>Promise<boolean>; onSave: (run: Run) => Promise<boolean>; edit?: Run; selected?: Session; initialTest: boolean
 }) {
   const [sessionId, setSessionId] = useState(selected?.date && selected.date <= today && selected.kind !== 'race' && selected.kind !== 'strength' ? selected.id : '')
   const [date, setDate] = useState(edit?.date ?? today)
@@ -120,7 +120,7 @@ function LogForm({ data, weeks, today, onSave, edit, selected, initialTest }: {
 
   return <div className="page-stack">
     <header className="page-heading"><div className="eyebrow"><ClipboardPen size={15} /> Jurnal latihan</div><h1>{edit ? 'Edit catatan' : test ? 'Catat tes 5 km' : 'Catat lari'}<span className="accent-text">.</span></h1><p>Bagaimana larimu hari ini?</p></header>
-    {!edit && (android || data.runs.some(r=>r.track)) && <Recorder key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
+    {!edit && <Recorder data={data} onChange={onChange} key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
       reset={()=>{setGpsId('');setTrack(undefined);setSegment(undefined);setTime('');setDistance('');setRouteName('')}}
       useTrack={r=>{
         setGpsId(r.id)

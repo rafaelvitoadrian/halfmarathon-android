@@ -59,3 +59,15 @@ Di Progres, Jurnal memakai minggu kalender Senin–Minggu. Target pribadi bersif
 Di Catat, pilih Mulai GPS dan izinkan lokasi akurat. Pilih Jeda lalu Gunakan rekaman, beri nama rute dan simpan lari. Sesi GPS dengan jarak minimal 100 m dapat menyimpan satu segmen tanpa jeda. Pilih rute tersimpan untuk mengikutinya di atas gambar lintasan offline. Buka detail rute untuk membandingkan waktu dengan riwayat pribadi. Pencocokan berdasarkan arah dan kedekatan titik GPS bersifat perkiraan. Rute tersimpan di jurnal lokal dan ikut diekspor dalam JSON. Simpan cadangan dengan aman karena memuat lokasi.
 
 APK debug bernama Tempo Uji memakai ID aplikasi tersendiri. Gunakan ekspor dan impor JSON untuk menyalin latihan dari Tempo. Jangan memulihkan file yang memuat rute di Tempo 1.6 karena versi lama mengabaikan kolom baru.
+
+## Tempo 1.8.0
+
+APK rilis memakai ID id.tempo.halfmarathon.run dan sertifikat Tempo Run. Versi lama dan Tempo Uji memiliki penyimpanan terpisah. Ekspor JSON dari versi lama, lalu impor di Pengaturan Tempo 1.8.
+
+Di Catat, pilih Buka peta jalan → Buat rute. Ketuk dua hingga delapan titik berurutan, hitung rute, beri nama, lalu pilih Simpan dan ikuti. Peta memakai OpenStreetMap dan perhitungan berjalan kaki memakai routing.openstreetmap.de. Kedua layanan membutuhkan internet. Peta hanya dimuat saat dibuka. Permintaan rute mengirim titik pilihan sesudah tombol Hitung rute ditekan. Atribusi data peta © OpenStreetMap contributors (https://www.openstreetmap.org/copyright). Peta memakai Leaflet, lihat public/leaflet-LICENSE.txt.
+
+Pilih rute di Catat lalu mulai GPS. Lihat jarak dan arah belokan berikutnya saat layar Catat terbuka. Jika keluar lebih dari 35 m, panduan meminta kembali ke jalur. Rute dan instruksi tersimpan bisa dipakai offline. Belokan dari rekaman lama diperkirakan dari bentuk lintasan. Perekaman GPS tetap bisa berjalan saat layar terkunci, sementara panduan bersifat visual.
+
+Di Progres → Peringkat teman, gunakan nama grup yang sama persis. Setiap orang membuat kode dari hasil satu pekan kalender (Senin–Minggu) dan bertukar kode secara manual. Kode berisi nama grup, nama samaran, ID acak pelari, tanggal Senin, total meter, waktu terbaik 5 dan 10 km, serta penanda demo. Kode dapat dibaca dan tidak memverifikasi keaslian hasil. Entri terbaru untuk pelari dan minggu yang sama menggantikan hasil sebelumnya. Data demo dipisahkan.
+
+Untuk rilis tag vX.Y.Z, gunakan artefak tempo-android-unsigned. Jika kuota habis, job stage menaruh APK sementara di draf ci-ID_RUN. Unduh APK tersebut, tanda tangani secara lokal, lalu ikuti alur verifikasi rilis di atas. Hapus draf ci-ID_RUN setelah publikasi berhasil. Jangan menyimpan kunci privat di Git.

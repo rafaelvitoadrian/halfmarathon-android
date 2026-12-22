@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { Sky } from './Sky'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Activity, ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Plus, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
+import { ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Plus, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
 import { animate, AnimatePresence, motion } from 'framer-motion'
 import { buttonMotion, checkMotion, duration, easing, navSpring, popMotion } from '../animation'
 import type { AppData, Session } from '../domain/model'
@@ -21,7 +21,7 @@ export const achievementIcons = { timer: Timer, footprints: Footprints, route: R
 
 export function Logo({ onClick }: { onClick?: () => void }) {
   return <Link className="logo" to="/" onClick={onClick} aria-label="Tempo, Hari Ini">
-    <Activity size={27} strokeWidth={3} /><span>tempo</span>
+    <img className="tempo-mark" src="/ikon-192.png" width="32" height="32" alt=""/><span>tempo</span>
   </Link>
 }
 

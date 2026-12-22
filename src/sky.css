@@ -305,3 +305,21 @@ button.week-day .day-run { color: var(--accent-strong); }
 .insights input[type=range] { width:100%; min-height:44px; accent-color:var(--accent-strong) }
 .insights select { min-width:0; max-width:100% }
 .insights summary { cursor:pointer; padding-block:12px }
+.tempo-mark { border-radius:29%; transform:skewX(8deg); flex:none }
+.street { isolation:isolate; position:relative; overflow:hidden; border-radius:20px; background:var(--bg) }
+.map-canvas { width:100%; height:clamp(280px,43svh,470px); color:#131927 }
+.map-source { position:absolute; bottom:0; right:0; z-index:1001; padding:4px 7px; color:#15213a; background:#fffffff2; font-size:11px }
+.map-source a { text-decoration:underline }
+.map-canvas .waypoint { background:none; padding:0; color:white; border:0; font-weight:800; box-shadow:none }
+.next-turn { display:flex; align-items:center; gap:14px; background:var(--primary); color:var(--inverse); border-radius:18px; padding:16px; overflow-wrap:anywhere }
+.next-turn svg { flex:none }
+.next-turn strong { font-size:20px; line-height:1.2 }
+.turn-list { list-style:none; padding:0; max-height:245px; overflow:auto; overflow-wrap:anywhere }
+.turn-list li { display:grid; grid-template-columns:80px 1fr; padding:10px 0; border-top:1px solid var(--border) }
+.standings-head { font-size:17px; font-weight:800; min-height:44px; letter-spacing:-.04em }
+.standings-head span { display:inline-flex; align-items:center; gap:9px }
+.standings-head span:last-child { color:var(--accent-strong); font-size:14px }
+.rank-tabs { grid-template-columns:repeat(3,1fr) }
+.rank-row { display:grid; grid-template-columns:32px 1fr auto; gap:10px; align-items:center; overflow-wrap:anywhere; min-height:44px; border-bottom:1px solid var(--border) }
+.rank-row strong { border-radius:50%; background:var(--peach); color:var(--accent-strong); text-align:center; line-height:32px }
+.insights { overflow-wrap:anywhere }

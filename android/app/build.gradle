@@ -7,8 +7,8 @@ android {
         applicationId "id.tempo.halfmarathon"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "1.7.0"
+        versionCode 11
+        versionName "1.8.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,6 +22,7 @@ android {
             resValue "string", "preview_label", "Tempo Uji"
         }
         release {
+            applicationIdSuffix ".run"
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

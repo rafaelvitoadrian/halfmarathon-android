@@ -1,29 +1,40 @@
 import { registerPlugin } from '@capacitor/core'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clock, dateLabel, numberLabel } from '../domain/date'
-import { apart } from '../domain/routes'
-import type { Point, Run } from '../domain/model'
+import { Guide } from './Guide'
+import type { Course } from './StreetMap'
+import type { AppData, Point, Run } from '../domain/model'
 import { Trace } from './RouteView'
 import { android } from '../android'
 
+const StreetMap=lazy(()=>import('./StreetMap'))
 type Status = {id:string; started:number; active:boolean; elapsed:number; meters:number; points:Point[]; offset:number; signal:boolean}
 const GPS = registerPlugin<{control(opts:{action:string;id?:string;offset?:number}):Promise<Status>}>('RunGPS')
 export const clearRecording=(id:string)=>GPS.control({action:'clear',id})
 
-export function Recorder({runs, useTrack, attached, reset, demo}:{
-  runs:Run[]; useTrack:(r:Status)=>void; attached:boolean; reset:()=>void; demo:boolean
+export function Recorder({data,onChange,runs, useTrack, attached, reset, demo}:{
+  data:AppData; onChange:(value:AppData)=>Promise<boolean>; runs:Run[]; useTrack:(r:Status)=>void; attached:boolean; reset:()=>void; demo:boolean
 }) {
   const [status,setStatus]=useState<Status>()
   const last=useRef<Status | undefined>(undefined)
   const [error,show]=useState('')
   const [busy,setBusy]=useState(false)
   const [discard,confirm]=useState(false)
-  const [route,pick]=useState('')
+  const [route,setRoute]=useState(()=>sessionStorage.getItem('tempo-route')??'')
+  const [street,setStreet]=useState(false)
+  const [deleting,setDeleting]=useState(false)
+  const courses=data.courses??[]
+  function pick(id:string){setRoute(id);setDeleting(false);sessionStorage.setItem('tempo-route',id)}
+  async function addCourse(course:Course) {
+    if(courses.length>=50 || !await onChange({...data,courses:[course,...courses]})) return false
+    pick(course.id)
+    return true
+  }
+  const course=courses.find(c=>c.id===route)
   const routes=useMemo(()=>runs.filter(r=>r.track),[runs])
-  const guide=routes.find(r=>r.id===route)?.track
+  const guide=course?.points??routes.find(r=>r.id===route)?.track
   const point=status?.points.at(-1)
-  const distance=useMemo(()=>guide && point ? guide.reduce((d,p)=>Math.min(d,apart(point,p)),Infinity) : null,[guide,point])
   async function refresh() {
     const prev=last.current
     const result=await GPS.control({action:'status',id:prev?.id,offset:prev?.points.length})
@@ -60,13 +71,24 @@ export function Recorder({runs, useTrack, attached, reset, demo}:{
   const elapsed=(s?.elapsed??0)/1000
   return <section className="panel chart-card insights">
     <h2>Rute lari</h2>
-    {routes.length>0 && <label className="field">Ikuti rute tersimpan<select value={route} onChange={e=>pick(e.target.value)}>
+    {(courses.length>0 || routes.length>0) && <label className="field">Ikuti rute tersimpan<select value={route} onChange={e=>pick(e.target.value)}>
       <option value="">Tanpa panduan</option>
+      {courses.map(c=><option key={c.id} value={c.id}>{c.name} · {numberLabel(c.points.at(-1)![3]/1000,2)} km</option>)}
       {routes.map(r=><option key={r.id} value={r.id}>{r.routeName || dateLabel(r.date)} · {numberLabel(r.km,2)} km</option>)}
     </select></label>}
-    {(guide || s?.points.length) ? <Trace track={s?.points??[]} guide={guide}/> : null}
-    {guide && <><p>Garis putus-putus menunjukkan rute acuan. Utara di atas.{distance!==null && s?.signal && ' Jarak ke lintasan sekitar '+Math.round(distance)+' m.'}</p>
-      <Link className="text-link" to={'/catat?edit='+encodeURIComponent(route)}>Lihat segmen dan waktu</Link></>}
+    {guide && <Guide key={route} points={guide} cues={course?.cues} position={s?.active && s.signal ? point:undefined} />}
+    <button className="button secondary" aria-expanded={street} onClick={()=>setStreet(!street)}>{street?'Tutup peta jalan':'Buka peta jalan'}</button>
+    {street ? <Suspense fallback={<div className="skeleton map-canvas" role="status" aria-label="Memuat peta" />}>
+      <StreetMap guide={guide} track={s?.points} save={addCourse}/>
+    </Suspense> : <>
+      {(guide || s?.points.length) ? <Trace track={s?.points??[]} guide={guide}/> : null}
+      <p>Peta jalan memakai internet. OpenStreetMap menerima area peta yang dibuka.</p>
+    </>}
+    {guide && !course && <Link className="text-link" to={'/catat?edit='+encodeURIComponent(route)}>Lihat segmen dan waktu</Link>}
+    {course && !s?.active && (deleting ? <div className="insight-line">
+      <button className="text-link" onClick={()=>setDeleting(false)}>Batal</button>
+      <button className="button secondary" onClick={async()=>{if(await onChange({...data,courses:courses.filter(c=>c!==course)}))pick('')}}>Ya, hapus rute</button>
+    </div> : <button className="text-link" onClick={()=>setDeleting(true)}>Hapus rute</button>)}
     {android && <>
       {!s?.id && <p>GPS merekam sampai dijeda, termasuk saat layar terkunci. Rute ikut tersimpan di cadangan JSON.{demo && ' Anda sedang memakai data demo. Buat profil agar rekaman tidak hilang saat beralih.'}</p>}
       {s?.id && <>

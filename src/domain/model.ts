@@ -1,3 +1,5 @@
+import { boardSchema } from './boardSchema'
+import { cueSchema } from './navigation'
 import { z } from 'zod'
 import { defaultTraining, trainingSchema } from './config'
 
@@ -55,6 +57,12 @@ export const appSchema = z.object({
   training: trainingSchema.default(defaultTraining),
   runs: z.array(runSchema).max(JOURNAL_ITEMS),
   tests: z.array(testSchema).max(JOURNAL_ITEMS),
+  courses: z.array(z.object({
+    id:z.string().uuid(), name:z.string().trim().min(1).max(64),
+    points:z.array(point).min(2).max(18000),
+    cues:z.array(cueSchema).min(1).max(2000)
+  }).refine(route=>route.cues.every(c=>c.index<route.points.length))).max(50).optional(),
+  board: boardSchema.optional(),
   weeklyKm: z.number().positive().max(1000).optional(),
   checkedSessions: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}-(run|long|strength)$/)).max(JOURNAL_ITEMS).optional(),
   skipped: z.array(z.string().min(1).max(100)).max(JOURNAL_ITEMS),

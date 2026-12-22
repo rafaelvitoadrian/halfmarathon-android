@@ -134,6 +134,9 @@ async function run(theme) {
     await snap('09-edit', '.log-layout')
     await go('catat?tes=1', '10-tes', '.log-layout')
     await go('progres', '11-progres', '.progress-metrics')
+    await click('.standings-head')
+    await snap('25-peringkat','.standings-head[aria-expanded=true]')
+    await click('.standings-head')
     await evaluate('document.querySelector(".badge-grid").scrollIntoView()')
     await snap('12-lencana', '.badge-open')
     await click('.badge-open')
@@ -165,6 +168,37 @@ async function run(theme) {
         await until(()=>evaluate('Array.from(document.querySelectorAll(".insights button")).some(b=>!b.disabled && b.textContent==='+JSON.stringify(name)+')'), name)
         await evaluate('Array.from(document.querySelectorAll(".insights button")).find(b=>b.textContent==='+JSON.stringify(name)+').click();true')
       }
+      // Use a deterministic pedestrian route and simulated GPS on the Android emulator.
+      await evaluate(`(() => {
+        const get = window.fetch.bind(window)
+        const step = (type,coordinates)=>({maneuver:{type,modifier:'left'},name:'Melati',geometry:{coordinates}})
+        window.fetch=(url,...args)=>String(url).startsWith('https://routing.openstreetmap.de/')
+          ? Promise.resolve(new Response(JSON.stringify({code:'Ok',routes:[{legs:[{steps:[
+              step('depart',[[106.81,-6.2],[106.811,-6.2]]),
+              step('turn',[[106.811,-6.2],[106.811,-6.199]]),
+              step('arrive',[[106.811,-6.199]])
+            ]}]}]}))) : get(url,...args)
+        return true
+      })()`)
+      await gpsButton('Buka peta jalan')
+      await gpsButton('Buat rute')
+      await has('.map-canvas.leaflet-container')
+      for(const offset of [95,185]) {
+        await evaluate(`(() => {
+          const el=document.querySelector('.map-canvas')
+          const bounds=el.getBoundingClientRect()
+          el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:bounds.left+${offset},clientY:bounds.top+${offset}}))
+          return true
+        })()`)
+        await wait(500)
+      }
+      await gpsButton('Hitung rute')
+      await has('.insights input[maxlength="64"]')
+      await evaluate(`const routeInput=document.querySelector('.insights input[maxlength="64"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(routeInput, 'Taman'); routeInput.dispatchEvent(new Event('input', { bubbles: true })); true`)
+      await gpsButton('Simpan dan ikuti')
+      await until(()=>readJournal().courses?.[0]?.name==='Taman','Rute tidak tersimpan')
+      await snap('23-peta','.next-turn')
+      await gpsButton('Tutup peta jalan')
       await gpsButton('Mulai GPS')
       await has('.insights .insight-value')
       const fix = async longitude => {
@@ -172,6 +206,8 @@ async function run(theme) {
         await wait(3100)
       }
       for(let i=0;i<6;i++) await fix(106.81 + i*0.00009)
+      await until(()=>evaluate('document.querySelector(".next-turn")?.innerText.includes("Belok kiri")'),'Belokan GPS')
+      await snap('24-belokan','.next-turn')
       await gpsButton('Jeda')
       await gpsButton('Lanjutkan')
       await gpsButton('Jeda')

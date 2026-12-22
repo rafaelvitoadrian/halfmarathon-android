@@ -6,6 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#f8f7f4',
   android: {
+    appendUserAgent: " TempoRun/1.8 (https://github.com/rafaelvitoadrian/halfmarathon-android)",
     backgroundColor: '#f8f7f4',
     allowMixedContent: false,
   },

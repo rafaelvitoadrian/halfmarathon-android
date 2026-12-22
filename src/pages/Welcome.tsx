@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useLens, useSystemDark } from '../components/Sky'
 import { cardMotion, staggerMotion } from '../animation'
@@ -14,7 +14,7 @@ export default function Welcome({ reduced }: { reduced: boolean }) {
   return <main className="welcome" data-sky={dark ? 'night' : 'day'} data-glass={glass}>
     <div className="sky" aria-hidden="true" />
     <div className="welcome-content">
-      <div className="welcome-brand"><Activity aria-hidden="true" strokeWidth={3} size={30} />tempo</div>
+      <div className="welcome-brand"><img className="tempo-mark" src="/ikon-192.png" width="36" height="36" alt=""/>tempo</div>
       <div className="constellation" aria-hidden="true">
         <div className="lens" ref={lens}>
           <img className="trainer" src="/welcome/shoe.webp" fetchPriority="high" alt="" />
