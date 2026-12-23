@@ -40,7 +40,7 @@ function RoutesView({ journal }: { journal?: Journal }) {
   const today = data.demo ? DEMO_TODAY : localToday
   const location = useLocation()
   const navigate = useNavigate()
-  const weeks = useMemo(() => generatePlan(data), [data.profile, data.training, data.restarts, data.reducedWeeks])
+  const weeks = useMemo(() => generatePlan(data), [data.profile, data.training, data.restarts, data.reducedWeeks, data.readiness])
 
   const setData = useCallback(async (update: AppData | ((current: AppData) => AppData), restore = false) => {
     // A failed read is never permission to overwrite the original journal with demo data.

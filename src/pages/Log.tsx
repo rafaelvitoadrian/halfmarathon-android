@@ -1,3 +1,4 @@
+import { RunReview } from '../components/Recovery'
 import { Recorder, clearRecording } from '../components/Recorder'
 import { RouteView } from '../components/RouteView'
 import { android } from '../android'
@@ -40,6 +41,7 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
   const [test, setTest] = useState(initialTest)
   const notes = useRef<HTMLTextAreaElement>(null)
   const [message, setMessage] = useState('')
+  const [review,setReview] = useState<Run>()
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const draftId = useRef<string | undefined>(undefined)
@@ -115,6 +117,7 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
       setPain(false)
       setNonstop(false)
     }
+    setReview(run)
     setSaved(true)
   }
 
@@ -159,6 +162,7 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
         {pain && <InlineTip danger>Jika nyeri bertambah, hentikan latihan dan beri tubuh waktu untuk pulih.</InlineTip>}
         {message && <p className="form-error" role="alert">{message}</p>}
         {saved && <motion.div className="saved-message" role="status" variants={completionMotion} initial="initial" animate="enter"><CheckMark /> Sesi tersimpan.</motion.div>}
+        {saved && review ? <RunReview run={review} session={sessionFor(weeks,review.sessionId)}/> : edit && <RunReview run={edit} session={selected}/>}
         <div className="form-actions"><button className="button primary" type="submit" disabled={saved || saving}><Save size={17} /> {saving ? 'Menyimpan…' : edit ? 'Simpan perubahan' : 'Simpan lari'}</button>
           {edit && <Link className="text-link" to="/catat"><ArrowLeft size={15} /> Lari baru</Link>}</div>
       </form>

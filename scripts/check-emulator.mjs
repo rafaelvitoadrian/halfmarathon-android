@@ -104,6 +104,13 @@ async function run(theme) {
     }
     const readJournal = () => JSON.parse(shell('run-as', pkg, 'cat', 'files/tempo-progress.json'))
     const original = readJournal()
+    await click('.readiness-open')
+    await snap('27-kesiapan','.check-body')
+    for (const value of ['fair','low','fine']) await click('.check-body input[value="'+value+'"]')
+    await click('.check-body button.primary')
+    await until(()=>readJournal().readiness?.[0]?.energy==='low','Cek harian tersimpan di JSON')
+    await until(()=>evaluate('document.querySelector(".recovery h2")?.textContent==="Kurangi intensitas"'),'Saran harian')
+    console.log('Cek harian dan saran adaptif lulus')
     await click('.hero .session-check input')
     await until(() => readJournal().checkedSessions?.length === 1, 'Centang hari tersimpan')
     await click('.week-strip button.current-day')
@@ -232,6 +239,8 @@ async function run(theme) {
       await snap('22-gps','.form-panel .route-map')
       await click('.form-panel button[type=submit]')
       await until(()=>readJournal().runs.some(r=>r.track?.length>=2 && r.km>=0.01),'Rute GPS belum tersimpan')
+      await has('.run-review')
+      console.log('Evaluasi lari GPS lulus')
     }
   } finally { socket.close() }
 }

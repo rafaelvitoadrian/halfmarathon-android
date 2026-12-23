@@ -76,6 +76,7 @@ test('Rekam, jeda, simpan segmen lalu buka kembali rute GPS dari jurnal Android'
   await page.getByLabel('Nama segmen').fill('Putaran')
   await click('Simpan lari')
   await expect(page.getByText('Sesi tersimpan.')).toBeVisible()
+  await expect(page.locator('.run-review')).toContainText('Evaluasi lari')
   await page.reload()
   await page.getByLabel('Ikuti rute tersimpan').selectOption({index:1})
   await page.getByText('Lihat segmen dan waktu').click()

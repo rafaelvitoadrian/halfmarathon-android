@@ -1,3 +1,5 @@
+import { advise } from '../domain/recovery'
+import { Recovery } from '../components/Recovery'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, Clock3, Flag, Flame, Footprints, Gauge, Play, Route, Target, TrendingUp } from 'lucide-react'
 import { motion } from 'framer-motion'
@@ -13,16 +15,22 @@ import { trainingRules } from '../domain/config'
 
 
 export default function Dashboard({ data, weeks, today, reduced, onChange, onCheck, celebrateDemo }: {
-  data: AppData; weeks: Week[]; today: string; reduced: boolean; onChange: (next: AppData) => void; onCheck: OnCheck; celebrateDemo: () => void
+  data: AppData; weeks: Week[]; today: string; reduced: boolean; onChange: (next: AppData) => Promise<boolean>; onCheck: OnCheck; celebrateDemo: () => void
 }) {
   const [guide, setGuide] = useState(false)
   const week = weekForDate(weeks, today) ?? (today < data.profile.start ? weeks[0] : weeks.at(-1)!)
   const done = runsFor(week).filter(session => isDone(data, session)).length
   const total = runsFor(week).length
-  const todayRun = week.sessions.find(session => session.date === today && session.kind !== 'strength')
-  const todayStrength = week.sessions.find(session => session.date === today && session.kind === 'strength')
+  const plannedRun = week.sessions.find(session => session.date === today && session.kind !== 'strength')
+  const plannedStrength = week.sessions.find(session => session.date === today && session.kind === 'strength')
   const nextRun = weeks.flatMap(item => item.sessions).find(session => session.date > today && session.kind !== 'strength')
-  const todaySession = todayRun ?? todayStrength
+  const check = data.readiness?.find(c => c.date === today)
+  const advice = check && advise(check, data.runs)
+  const scheduled = plannedRun ?? plannedStrength
+  const resting = scheduled && data.skipped.includes(scheduled.id) && !isDone(data,scheduled)
+  const todayRun = resting ? undefined : plannedRun
+  const todayStrength = resting ? undefined : plannedStrength
+  const todaySession = resting ? undefined : scheduled
   const heroSession = todaySession ?? nextRun
   const completed = todaySession && isDone(data, todaySession)
   const logged = todayRun && runFor(data, todayRun)
@@ -66,7 +74,9 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, onChe
         </div>
         <div className="sky-object"><img src={'/welcome/' + (completed || after ? 'medal' : todayRun?.kind === 'race' ? 'flag' : todayRun ? 'shoe' : 'watch') + '.webp'} alt="" /></div>
         </div>
-        <p>{completed ? 'Satu langkah lebih dekat ke garis finis.' : todayRun?.kind === 'race' ? 'Hari yang kamu tunggu akhirnya tiba.'
+        <p>{!completed && advice?.mode === 'rest' ? 'Utamakan istirahat hari ini. Lihat saran pelatih di bawah.'
+          : !completed && advice?.mode === 'easy' && todaySession ? 'Jaga intensitas tetap ringan. Lihat saran pelatih di bawah.'
+          : completed ? 'Satu langkah lebih dekat ke garis finis.' : todayRun?.kind === 'race' ? 'Hari yang kamu tunggu akhirnya tiba.'
           : todayRun ? 'Ikuti panduan sesi dan perhatikan napasmu.' : todayStrength ? 'Latihan opsional · ' + todayStrength.minutes + ' menit.' : nextRun ? 'Lari berikutnya pada ' + dateLabel(nextRun.date, { weekday: 'long', day: 'numeric', month: 'long' }) + '.' : 'Lihat kembali progres yang sudah kamu buat.'}</p>
         {heroSession && !todayStrength && <div className="hero-stats">
           <span><Route size={16} /> {oneDecimal(heroSession.km)} km</span><span><Gauge size={16} /> {paceLabel(data, heroSession)}</span>
@@ -81,6 +91,8 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, onChe
       </div>
 
     </motion.section>
+
+    <Recovery key={today} data={data} today={today} session={scheduled} advice={advice} done={!!completed} save={onChange} />
 
     <motion.section variants={reduced ? undefined : cardMotion} className="summary-section">
       <SectionTitle title="Ringkasan latihan"><Link className="text-link" to="/progres">Lihat progres <ArrowUpRight size={16} /></Link></SectionTitle>

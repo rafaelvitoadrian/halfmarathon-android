@@ -80,3 +80,14 @@ Buka Catat → Pengaturan lari untuk memilih target, pengumuman setiap 500 m, 1 
 - Layanan GPS menangani jeda otomatis, audio, dan interval saat layar terkunci. Setelah kira-kira 10 detik diam dengan sinyal baik, waktu aktif berhenti. Diperlukan dua pembacaan yang menunjukkan gerakan menjauh untuk lanjut otomatis. Jeda manual selalu perlu tombol Lanjutkan. Waktu berjalan dan berlari termasuk dalam waktu aktif.
 - Dashboard menampilkan pace terkini dari sekitar 30 detik terakhir pada bagian rekaman yang sama. Virtual pacer membandingkan waktu aktif dan jarak nyata dengan target konstan. Perkiraan finis memakai pace rata-rata setelah 30 meter. Ikon gembok mengunci tombol jeda di layar.
 - ID aplikasi dan penandatangan tetap sama dengan 1.8.0. Alur rilis menguji pemasangan versi lama dan pembaruan APK bertanda tangan di Android 15 sebelum publikasi.
+
+## Tempo Run 2.0.0
+
+- Buka **Hari Ini → Cek kesiapan**. Isi kualitas tidur, energi, dan kondisi tubuh. Tempo mempertimbangkan jawaban serta catatan lari tujuh hari terakhir.
+- Pelatih harian menyarankan tetap sesuai jadwal, berlatih ringan, atau beristirahat. Jika ditawarkan, pilih lari santai untuk mengurangi jarak sekitar 20% dan mengganti bagian cepat dengan lari-jalan. Sesi istirahat ditandai dilewati. Perubahan bisa dibatalkan dari Hari Ini sebelum sesi selesai.
+- **Catat → Simpan lari** menampilkan evaluasi pace, usaha, selisih dari jarak rencana jika ada, dan saran pemulihan. Buka catatan lama untuk meninjau kembali.
+- Riwayat cek harian dan penyesuaian disimpan di perangkat dan ikut cadangan JSON. Cadangan 1.9.0 tetap dapat dibaca.
+
+Ekspor JSON sebelum memperbarui. Pasang APK di atas Tempo Run 1.9.0 tanpa mencopot aplikasi. Pengguna Tempo Uji dapat memindahkan data melalui ekspor dan impor JSON.
+
+Saran memakai aturan lokal. Jika nyeri menetap atau memburuk, periksakan diri ke tenaga kesehatan.

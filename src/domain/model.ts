@@ -1,3 +1,4 @@
+import { readinessSchema } from './recovery'
 import { coachSchema } from './coach'
 import { boardSchema } from './boardSchema'
 import { cueSchema } from './navigation'
@@ -65,6 +66,7 @@ export const appSchema = z.object({
   }).refine(route=>route.cues.every(c=>c.index<route.points.length))).max(50).optional(),
   board: boardSchema.optional(),
   coach:coachSchema.optional(),
+  readiness: z.array(readinessSchema).max(JOURNAL_ITEMS).optional(),
   weeklyKm: z.number().positive().max(1000).optional(),
   checkedSessions: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}-(run|long|strength)$/)).max(JOURNAL_ITEMS).optional(),
   skipped: z.array(z.string().min(1).max(100)).max(JOURNAL_ITEMS),
@@ -77,7 +79,7 @@ export const appSchema = z.object({
   reduceMotion: z.boolean(),
 }).superRefine((data, ctx) => {
   const unique = (values: string[]) => values.length === new Set(values).size
-  if (!unique(data.runs.map(run => run.id)) || !unique(data.runs.flatMap(run => run.sessionId ? [run.sessionId] : []))
+  if (!unique((data.readiness??[]).map(c=>c.date)) || !unique(data.runs.map(run => run.id)) || !unique(data.runs.flatMap(run => run.sessionId ? [run.sessionId] : []))
     || !unique(data.tests.map(test => test.id)) || !unique(data.restarts.map(restart => restart.from))
     || data.restarts.some(restart => restart.source > restart.target)) {
     ctx.addIssue({ code: 'custom', message: 'Ada entri ganda atau penyesuaian minggu yang tidak valid.' })

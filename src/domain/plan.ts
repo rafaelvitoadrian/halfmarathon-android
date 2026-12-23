@@ -1,3 +1,4 @@
+import { lighten } from './recovery'
 import { addDays, daysBetween, weekday, weekIndex } from './date'
 import { RACE_KM, type AppData, type Kind, type Phase, type Profile, type Session, type Week } from './model'
 
@@ -72,7 +73,7 @@ function instructions(kind: Kind, phase: Phase, fraction: number, fasterKm: numb
   }
 }
 
-export function generatePlan(data: Pick<AppData, 'profile' | 'restarts' | 'reducedWeeks'> & { training?: TrainingConfig }): Week[] {
+export function generatePlan(data: Pick<AppData, 'profile' | 'restarts' | 'reducedWeeks' | 'readiness'> & { training?: TrainingConfig }): Week[] {
   const { profile, training = defaultTraining } = data
   const rules = trainingRules(training)
   const count = weekCount(profile)
@@ -193,6 +194,12 @@ export function generatePlan(data: Pick<AppData, 'profile' | 'restarts' | 'reduc
         })
       }
     }
+  }
+  // Apply individual changes after progression so one short run cannot shift later weeks.
+  const easy = new Set(data.readiness?.map(c=>c.easyId))
+  if (easy.size) for (const week of weeks) {
+    week.sessions = week.sessions.map(s => easy.has(s.id) ? lighten(s) : s)
+    week.volume = nearestTenth(week.sessions.reduce((sum,s)=>sum+(s.kind==='race'?0:s.km),0))
   }
   return weeks
 }
