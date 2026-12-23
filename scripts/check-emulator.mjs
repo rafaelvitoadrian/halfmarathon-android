@@ -27,6 +27,21 @@ async function until(action, description, timeout = 75000) {
   }
   throw new Error(description, { cause: last })
 }
+// Only the disposable emulator's launcher may be stopped. Never dismiss a Tempo ANR.
+async function pressBack() {
+  let recovered = false
+  await until(() => {
+    const focus = shell('dumpsys','window').split('\n').find(line=>line.includes('mCurrentFocus=')) ?? ''
+    if (!recovered && focus.includes('Application Not Responding: com.android.launcher3}')) {
+      console.log('Launcher emulator macet, pulihkan fokus sebelum mengirim tombol Kembali')
+      shell('am','force-stop','com.android.launcher3')
+      recovered = true
+      return false
+    }
+    return focus.includes(pkg + '/')
+  }, 'Tempo harus menerima input sebelum uji tombol Kembali', 30000)
+  shell('input','keyevent','4')
+}
 async function openWebView() {
   const pid = await until(() => shell('pidof', pkg), 'Tempo belum berjalan')
   adb('forward', 'tcp:9223', 'localabstract:webview_devtools_remote_' + pid)
@@ -121,7 +136,7 @@ async function run(theme) {
     assert.deepEqual(readJournal().runs, original.runs)
     await click('.hero-guide')
     await snap('03-panduan-sesi', '.modal')
-    shell('input', 'keyevent', '4')
+    await pressBack()
     await until(() => evaluate('!document.querySelector(".modal")'), 'Back menutup dialog')
     await go('program', '04-program', '.week-list')
     // Exercise offline poster recovery on the software GPU. Playwright covers the 13 GLBs.
@@ -161,7 +176,7 @@ async function run(theme) {
     await snap('20-tanggal', '.onboarding-form input[type=date]')
     await click('.onboarding-actions .primary')
     await snap('21-frekuensi', '.choice-group')
-    shell('input', 'keyevent', '4')
+    await pressBack()
     await has('.onboarding-form input[type=date]')
     const journal = JSON.parse(shell('run-as', pkg, 'cat', 'files/tempo-progress.json'))
     assert(journal.demo && journal.runs.length > 0)
