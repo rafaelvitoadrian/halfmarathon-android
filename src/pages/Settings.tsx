@@ -123,6 +123,10 @@ export default function Settings({ theme, data, weeks, onChange, install, instal
         {!android && <><div className="setting-row"><MonitorSmartphone size={20} /><span><strong>Pasang aplikasi</strong><small>{installed ? 'Tempo sudah terpasang.' : 'Pasang Tempo ke layar utama untuk akses cepat.'}</small></span></div>
         {install ? <button className="button secondary small" onClick={install}>Pasang Tempo</button> : !installed && <p className="field-hint">Di Safari iPhone, ketuk Bagikan lalu Tambahkan ke Layar Utama. Di browser lain, gunakan opsi pasang di menu browser jika tersedia.</p>}</>}
       </section>
+      {android && <section className="panel settings-card">
+        <SectionTitle title="Samsung Health" note="Pilih sesi lari dari Health Connect untuk ditambahkan ke jurnal Tempo."/>
+        <Link to="/catat?health=1" className="button secondary">Impor lari</Link>
+      </section>}
       <section className="panel settings-card backup-card">
         <SectionTitle title="Cadangan dan kalender" note={android ? 'Cadangan JSON memuat progres dan koordinat rute GPS. Simpan di tempat pribadi.' : 'Data latihan tersimpan di browser perangkat ini.'} />
         <div className="backup-actions">

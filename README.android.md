@@ -99,3 +99,13 @@ Buka **Hari Ini → Menuju lomba → Strategi lomba**. Atur target finis dan tot
 Saat berhenti di tempat aman, gunakan **Cek waktu di lintasan**. Masukkan waktu sejak start, termasuk jeda. Tempo menampilkan selisih dan pace yang dibutuhkan untuk finis sebelum batas waktu. Periksa aturan tiap pos dari panitia.
 
 Strategi tersimpan di perangkat dan masuk cadangan JSON. Mengganti tanggal lomba menghapus strategi lomba lama. Pengaturan GPS dan virtual pacer tetap terpisah.
+
+## Tempo 2.2.0 dan GitLab
+
+Lihat [petunjuk Samsung Health](docs/releases/v2.2.0.md). Izin baca Health Connect hanya diminta saat pengguna memilih Hubungkan. Aktivitas lari luar ruangan dan treadmill dimuat dari 30 hari terakhir. Sesi dipilih satu per satu. Paket sumber dan ID sesi ikut cadangan. Hapus salinan di Catat melalui riwayat, atau cabut akses melalui Health Connect. Impor memakai data yang ditulis aplikasi sumber dan tersedia di perangkat. Untuk distribusi di Play Store, lengkapi deklarasi izin kesehatan dan tautan kebijakan privasi di Play Console.
+
+### Pipeline GitLab
+
+Pipeline menjalankan tes web, Playwright, tes native, lint dan build APK untuk main, merge request dan tag versi. Runner Docker memerlukan akses ke registry npm, Google Maven, Maven Central, Node.js, Gradle dan SDK Android 36. Runner shell yang sudah memiliki semua alat dapat menentukan CHROMIUM_PATH, JAVA_HOME dan ANDROID_HOME. Gunakan Java 21, Node 22 atau lebih baru dan Android build-tools 35.0.0.
+
+Untuk tag vX.Y.Z, simpan catatan di docs/releases/vX.Y.Z.md. Ambil unsigned.apk dari artefak job android yang berhasil untuk commit tersebut. Tanda tangani secara lokal dengan sertifikat produksi Tempo. Jangan unggah keystore. Unggah hanya berkas Tempo-Android-vX.Y.Z.apk ke GitLab Generic Packages pada tempo-signed/COMMIT_SHA/Tempo-Android-vX.Y.Z.apk, dengan COMMIT_SHA lengkap milik tag. Jalankan job publish. Job ini memakai CI_JOB_TOKEN, memeriksa sertifikat, versi, ID, alignment dan seluruh isi terhadap artefak build, lalu mengunggah APK ke tempo-android/vX.Y.Z dan membuat GitLab Release. Simpan tag rilis dan akses ke paket di bawah kendali maintainer.

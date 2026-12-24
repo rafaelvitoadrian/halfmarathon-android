@@ -4,4 +4,11 @@
     <string name="title_activity_main">Tempo Run</string>
     <string name="package_name">id.tempo.halfmarathon</string>
     <string name="custom_url_scheme">id.tempo.halfmarathon</string>
+    <string name="health_privacy">Tempo dan Health Connect
+
+Tempo hanya membaca sesi olahraga dan jarak saat kamu meminta impor. Waktu, jarak, dan aplikasi sumber digunakan untuk menampilkan lari, menghitung pace, dan mengenali sesi yang sama.
+
+Hanya sesi yang kamu simpan masuk ke jurnal pribadi di perangkat dan cadangan JSON. Tempo tidak mengirimnya ke server, menjual data, atau menulis ke Health Connect. Jaga kerahasiaan cadangan dan hasil yang kamu bagikan sendiri.
+
+Cabut izin di Health Connect melalui Akses aplikasi. Untuk menghapus salinan di Tempo, buka Catat, pilih sesi, lalu hapus catatan. Pencabutan izin tidak menghapus salinan atau cadangan lama.</string>
 </resources>

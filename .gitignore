@@ -5,3 +5,4 @@ dist/
 *.blend1
 test-results/
 playwright-report/
+/android/.kotlin/

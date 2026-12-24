@@ -31,6 +31,7 @@ export type Point = z.infer<typeof point>
 const runSchema = z.object({
   track: z.array(point).min(2).max(18000).refine(points => points.every((p,i) =>
     !i || (p[2] >= points[i-1][2] && p[3] >= points[i-1][3] && p[4] >= points[i-1][4]))).optional(),
+  healthSource: z.string().min(1).max(255).optional(),
   routeName: z.string().max(60).optional(),
   segment: z.object({ name: z.string().min(1).max(60), from: z.int().nonnegative(), to: z.int().positive() }).optional(),
   id: z.string().min(1).max(100),

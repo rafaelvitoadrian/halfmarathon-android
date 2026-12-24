@@ -1,9 +1,11 @@
+import { HealthImport } from '../components/HealthImport'
+import { healthId, healthKm, sourceName, type HealthItem } from '../domain/health'
 import { RunReview } from '../components/Recovery'
 import { Recorder, clearRecording } from '../components/Recorder'
 import { RouteView } from '../components/RouteView'
 import { android } from '../android'
 import { memo, useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowLeft, Check, ClipboardPen, Gauge, Save } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { completionMotion, quick } from '../animation'
@@ -16,21 +18,27 @@ export default function Log({ data, weeks, today, onChange, onSave }: {
   data: AppData; weeks: Week[]; today: string; onChange:(value:AppData)=>Promise<boolean>; onSave: (run: Run) => Promise<boolean>
 }) {
   const [params] = useSearchParams()
-  const editId = params.get('edit')
+  const [picked,pick] = useState<HealthItem>()
+  const importing = android && params.get('health')==='1'
+  const item = importing ? picked : undefined
+  if (importing && !item) return <HealthImport data={data} pick={pick}/>
+  const editId = importing ? null : params.get('edit')
   const edit = editId ? data.runs.find(run => run.id === editId) : undefined
   const selected = sessionFor(weeks, params.get('sesi') ?? edit?.sessionId)
   const retest = params.get('tes') === '1' || selected?.kind === 'test' || edit?.retest
-  return <LogForm key={(edit?.id ?? selected?.id ?? 'bebas') + String(Boolean(retest))} data={data} weeks={weeks} today={today}
+  return <LogForm item={item} resetHealth={()=>pick(undefined)} key={(item?.id ?? edit?.id ?? selected?.id ?? 'bebas') + String(Boolean(retest))} data={data} weeks={weeks} today={today}
     onChange={onChange} onSave={onSave} edit={edit} selected={selected} initialTest={Boolean(retest)} />
 }
 
-function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initialTest }: {
-  data: AppData; weeks: Week[]; today: string; onChange:(value:AppData)=>Promise<boolean>; onSave: (run: Run) => Promise<boolean>; edit?: Run; selected?: Session; initialTest: boolean
+function LogForm({ item, resetHealth, data, weeks, today, onChange, onSave, edit, selected, initialTest }: {
+  item?:HealthItem; resetHealth:()=>void; data: AppData; weeks: Week[]; today: string; onChange:(value:AppData)=>Promise<boolean>; onSave: (run: Run) => Promise<boolean>; edit?: Run; selected?: Session; initialTest: boolean
 }) {
+  const navigate=useNavigate()
+  const [deleting,confirmDelete]=useState(false)
   const [sessionId, setSessionId] = useState(selected?.date && selected.date <= today && selected.kind !== 'race' && selected.kind !== 'strength' ? selected.id : '')
-  const [date, setDate] = useState(edit?.date ?? today)
-  const [distance, setDistance] = useState(String(edit?.km ?? (initialTest ? 5 : selected?.km || '')))
-  const [time, setTime] = useState(edit ? clock(edit.seconds) : '')
+  const [date, setDate] = useState(edit?.date ?? item?.date ?? today)
+  const [distance, setDistance] = useState(String(edit?.km ?? (item?healthKm(item):undefined) ?? (initialTest ? 5 : selected?.km || '')))
+  const [time, setTime] = useState(edit ? clock(edit.seconds) : item ? clock(item.seconds,true) : '')
   const [track, setTrack] = useState(edit?.track)
   const [segment, setSegment] = useState(edit?.segment)
   const [routeName, setRouteName] = useState(edit?.routeName ?? '')
@@ -58,11 +66,11 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
     setSessionId(id)
     setSaved(false)
     const next = sessionFor(weeks, id)
-    if (next && !track) {
+    if (next && !track && !item && !edit?.healthSource) {
       setDistance(String(next.kind === 'test' ? 5 : next.km))
       setTest(next.kind === 'test')
     }
-  }, [weeks,track])
+  }, [weeks,track,item,edit])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -89,9 +97,10 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
     }
     setMessage('')
     setSaving(true)
-    const id = edit?.id ?? draftId.current ?? crypto.randomUUID()
+    const id = edit?.id ?? (item ? healthId(item) : draftId.current ?? crypto.randomUUID())
+    if(item && data.runs.some(r=>r.id===id)){setSaving(false);setMessage('Sesi ini sudah diimpor.');return}
     draftId.current = id
-    const run = { id, track, segment, routeName: track ? routeName.trim() : undefined, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
+    const run = { id, healthSource:item?.source??edit?.healthSource, track, segment, routeName: track ? routeName.trim() : undefined, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
     // Let the pending label paint before recalculating milestones and writing the journal.
     await new Promise<void>(resolve => {
       const timeout = window.setTimeout(resolve, 80)
@@ -111,7 +120,7 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
       setRouteName('')
     }
     draftId.current = undefined
-    if (!edit) {
+    if (!edit && !item) {
       setTime('')
       if (notes.current) notes.current.value = ''
       setPain(false)
@@ -123,7 +132,10 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
 
   return <div className="page-stack">
     <header className="page-heading"><div className="eyebrow"><ClipboardPen size={15} /> Jurnal latihan</div><h1>{edit ? 'Edit catatan' : test ? 'Catat tes 5 km' : 'Catat lari'}<span className="accent-text">.</span></h1><p>Bagaimana larimu hari ini?</p></header>
-    {!edit && <Recorder distance={session?.km} data={data} onChange={onChange} key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
+    {android && !edit && !item && <Link to="/catat?health=1" className="text-link">Impor dari Samsung Health atau Health Connect</Link>}
+    {item && <InlineTip>Periksa tanggal, jarak, durasi termasuk jeda, usaha dan nyeri dari sesi {sourceName(item.source)}. Pilih jadwal jika sesuai.
+      <button type="button" className="text-link" disabled={saving} onClick={resetHealth}>{saved?'Impor sesi lain':'Kembali ke daftar'}</button></InlineTip>}
+    {!edit && !item && <Recorder distance={session?.km} data={data} onChange={onChange} key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
       reset={()=>{setGpsId('');setTrack(undefined);setSegment(undefined);setTime('');setDistance('');setRouteName('')}}
       useTrack={r=>{
         setGpsId(r.id)
@@ -165,6 +177,16 @@ function LogForm({ data, weeks, today, onChange, onSave, edit, selected, initial
         {saved && review ? <RunReview run={review} session={sessionFor(weeks,review.sessionId)}/> : edit && <RunReview run={edit} session={selected}/>}
         <div className="form-actions"><button className="button primary" type="submit" disabled={saved || saving}><Save size={17} /> {saving ? 'Menyimpan…' : edit ? 'Simpan perubahan' : 'Simpan lari'}</button>
           {edit && <Link className="text-link" to="/catat"><ArrowLeft size={15} /> Lari baru</Link>}</div>
+        {edit?.healthSource && <div className="health-import">
+          <p>Diimpor dari {sourceName(edit.healthSource)}. Penghapusan hanya berlaku di jurnal Tempo.</p>
+          {deleting ? <><button className="button secondary" type="button" disabled={saving} onClick={async()=>{
+            setSaving(true)
+            const ok=await onChange({...data,runs:data.runs.filter(r=>r.id!==edit.id),tests:data.tests.filter(t=>t.id!==edit.id)})
+            if(ok) navigate('/catat',{replace:true})
+            else { setSaving(false); setMessage('Catatan belum terhapus.') }
+          }}>Ya, hapus dari Tempo</button><button type="button" className="text-link" onClick={()=>confirmDelete(false)}>Batal</button></>
+          : <button className="text-link" type="button" disabled={saving} onClick={()=>confirmDelete(true)}>Hapus catatan</button>}
+        </div>}
       </form>
       <RecentRuns runs={data.runs} />
     </div>
@@ -182,14 +204,15 @@ const SessionPicker = memo(function SessionPicker({ id, choose, options }: {
   (a.options.length === b.options.length && a.options.every((session, i) => session === b.options[i]))))
 
 const RecentRuns = memo(function RecentRuns({ runs }: { runs: Run[] }) {
+  const [limit,show]=useState(10)
   return (
     <section className="panel history-panel">
       <SectionTitle title="Lari terakhir" note="Riwayat catatan latihanmu." />
       {!runs.length && <Empty title="Belum ada catatan" text="Lari pertamamu akan muncul di sini." />}
-      {[...runs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10).map(item => <Link key={item.id} to={'/catat?edit=' + item.id} className="history-item">
+      {[...runs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit).map(item => <Link key={item.id} to={'/catat?edit=' + item.id} className="history-item">
         <span className="metric-icon">{item.retest ? <Activity size={17} /> : <Check size={17} />}</span><div><strong>{numberLabel(item.km)} km</strong><small>{dateLabel(item.date)} · {clock(item.seconds / item.km)} menit/km</small></div><strong>{clock(item.seconds)}</strong>
       </Link>)}
-
+      {runs.length>limit && <button type="button" className="text-link" onClick={()=>show(limit+10)}>Tampilkan lagi</button>}
     </section>
   )
 })
