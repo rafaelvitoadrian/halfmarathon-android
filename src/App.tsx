@@ -219,7 +219,7 @@ function RoutesView({ journal }: { journal?: Journal }) {
             <Route path="/catat" element={<Log onChange={setData} data={data} weeks={weeks} today={today} onSave={record} />} />
             <Route path="/progres" element={<Progress onChange={setData} data={data} weeks={weeks} today={today} reduced={reduced} previewBadge={badgePreview} />} />
             <Route path="/pengaturan" element={<Settings theme={theme} data={data} weeks={weeks} onChange={setData} install={onInstall} installed={installed} />} />
-            <Route path="/race" element={<Race data={data} today={today} reduced={reduced} onFinish={recordFinish} />} />
+            <Route path="/race" element={<Race save={setData} data={data} today={today} reduced={reduced} onFinish={recordFinish} />} />
             <Route path="/onboarding" element={<Onboarding onFinish={finishOnboarding} reduced={reduced} replacing={!data.demo} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

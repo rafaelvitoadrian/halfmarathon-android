@@ -1,3 +1,4 @@
+import { RaceStrategy } from '../components/RaceStrategy'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Sparkles, Trophy } from 'lucide-react'
@@ -5,8 +6,8 @@ import { Counter, Modal } from '../components/ui'
 import { clock, dateLabel, daysBetween, parseClock } from '../domain/date'
 import { type AppData } from '../domain/model'
 
-export default function Race({ data, today, reduced, onFinish }: {
-  data: AppData; today: string; reduced: boolean; onFinish: (seconds: number) => Promise<boolean>
+export default function Race({ data, today, reduced, save, onFinish }: {
+  save:(next:AppData)=>Promise<boolean>; data: AppData; today: string; reduced: boolean; onFinish: (seconds: number) => Promise<boolean>
 }) {
   const [now, setNow] = useState(Date.now())
   const [open, setOpen] = useState(false)
@@ -52,6 +53,7 @@ export default function Race({ data, today, reduced, onFinish }: {
       {data.raceFinish ? <Link className="button primary" to="/progres">Lihat pencapaian</Link> : <button className="button primary" disabled={!finishAvailable} onClick={() => setOpen(true)}><Sparkles size={17} /> Saya Finis!</button>}
       {!finishAvailable && <small className="race-note">Pencatatan finis tersedia mulai hari lomba.</small>}
     </section>
+    <RaceStrategy key={data.profile.race} data={data} today={today} save={save} />
     {open && <Modal title="Catat waktu finis" close={() => setOpen(false)}>
       <form className="form-fields" onSubmit={finish}><label className="field">Waktu resmi (JJ:MM:DD)<input required value={time} onChange={event => setTime(event.target.value)} placeholder="3:24:00" /></label>
         {error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" type="submit" disabled={saving}><Trophy size={17} /> Simpan finis</button></form>

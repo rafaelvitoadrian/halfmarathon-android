@@ -170,6 +170,13 @@ async function run(theme) {
       await snap(name, selector)
     }
     await go('race', '18-lomba', '.race-screen')
+    await has('.race-plan tbody')
+    assert.equal(await evaluate('document.querySelectorAll(".race-plan tbody tr").length'),5)
+    await evaluate('document.querySelector(".race-plan").scrollIntoView();true')
+    await snap('28-strategi-lomba','.race-plan')
+    await click('.race-plan form button.primary')
+    await until(()=>readJournal().racePlan?.target===12300, 'Strategi lomba tersimpan di JSON')
+    console.log('Strategi lomba tersimpan di Android')
     await go('onboarding', '19-nama', '.onboarding-form')
     await evaluate(`const input = document.querySelector('input[autocomplete=given-name]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input, 'Raka'); input.dispatchEvent(new Event('input', { bubbles: true })); true`)
     await click('.onboarding-actions .primary')

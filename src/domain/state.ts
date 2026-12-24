@@ -245,6 +245,7 @@ export function updateTraining(data: AppData, profile: Profile, training: Traini
   return {
     ...data, profile, training, reducedWeeks, restarts: [...restartsByWeek.values()],
     adaptDismissed: profile.start === data.profile.start ? data.adaptDismissed : '',
+    racePlan: profile.race === data.profile.race ? data.racePlan : undefined,
     raceFinish: history ? null : data.raceFinish,
     runs: history ? [history, ...data.runs.filter(run => run.id !== history.id)] : data.runs,
   }

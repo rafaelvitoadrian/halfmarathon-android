@@ -52,6 +52,12 @@ const restartSchema = z.object({
   target: z.number().int().min(0).max(105),
 })
 export const JOURNAL_ITEMS = 5000
+export const racePlanSchema = z.object({
+  target: z.int().min(3600).max(86400),
+  stops: z.int().min(0).max(1800).multipleOf(60),
+  gentle: z.boolean(),
+}).refine(p => p.target - p.stops >= 3600)
+export type RacePlan = z.infer<typeof racePlanSchema>
 export const appSchema = z.object({
   version: z.literal(1),
   demo: z.boolean(),
@@ -74,6 +80,7 @@ export const appSchema = z.object({
   reducedWeeks: z.array(z.number().int().min(0).max(105)).max(106),
   adaptDismissed: z.string().max(100),
   raceFinish: seconds.nullable(),
+  racePlan: racePlanSchema.optional(),
   followSystem: z.boolean().optional(),
   theme: z.enum(['light', 'dark']),
   reduceMotion: z.boolean(),
