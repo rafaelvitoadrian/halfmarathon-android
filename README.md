@@ -2,6 +2,8 @@
 
 Tempo adalah aplikasi latihan half marathon dalam Bahasa Indonesia. Program awal ditujukan untuk pelari yang sudah dapat menempuh 5 km dalam 45 menit. Aplikasi berjalan sebagai situs statis dan menyimpan profil serta jurnal latihan di browser. Saat pertama dibuka, aplikasi menampilkan **Mode demo** dengan catatan Raka, grafik, dan badge yang bisa diketuk untuk mencoba selebrasi. Pilih **Mode demo** atau **Buat program saya** untuk memulai onboarding pribadi.
 
+Lihat [panduan peta dan analisis pribadi](docs/tempo-personal.md) untuk jejak GPS, impor dan ekspor GPX, perbandingan pace, serta privasi lokasi.
+
 ## Jalankan di komputer
 
 Gunakan Node.js 22 atau lebih baru dan npm. Jalankan perintah berikut dari direktori proyek.

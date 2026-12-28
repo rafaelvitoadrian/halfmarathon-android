@@ -49,7 +49,7 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, onChe
     <motion.div variants={reduced ? undefined : cardMotion} className="dashboard-heading">
       <div><div className="eyebrow"><CalendarDays size={15} /> {dateLabel(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
       <h1>Halo, {data.profile.name.split(' ')[0]}<span className="accent-text">.</span></h1></div>
-      <Link className="button secondary desktop-action" to="/program"><CalendarDays size={17} /> Lihat program</Link>
+      <Link className="button secondary program-link" to="/program"><CalendarDays size={17} /> Program</Link>
     </motion.div>
 
     {shortPlan && <InlineTip danger>Waktu latihan kurang dari 16 minggu. Mulai perlahan dan pertimbangkan race yang lebih jauh tanggalnya.</InlineTip>}

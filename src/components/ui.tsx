@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { Sky } from './Sky'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Plus, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
+import { MapPinned, Activity, ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Plus, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
 import { animate, AnimatePresence, motion } from 'framer-motion'
 import { buttonMotion, checkMotion, duration, easing, navSpring, popMotion } from '../animation'
 import type { AppData, Session } from '../domain/model'
@@ -11,9 +11,13 @@ import { fiveKAt, zones } from '../domain/plan'
 
 const tabs = [
   { to: '/', label: 'Hari Ini', icon: House },
-  { to: '/program', label: 'Program', icon: CalendarDays },
-  { to: '/catat', label: 'Catat', icon: Plus },
+  { to: '/peta', label: 'Peta', icon: MapPinned },
+  { to: '/catat', label: 'Rekam', icon: Plus },
+  { to: '/aktivitas', label: 'Aktivitas', icon: Activity },
   { to: '/progres', label: 'Progres', icon: ChartNoAxesCombined },
+]
+const desktopTabs = [...tabs,
+  { to: '/program', label: 'Program', icon: CalendarDays },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ]
 
@@ -34,7 +38,7 @@ export function Shell({ data, theme, reduced, onTheme, children }: {
       <Logo />
       <div className="sidebar-content">
         <nav aria-label="Navigasi utama" className="desktop-nav">
-          {tabs.map(({ to, label, icon: Icon }) => <NavLink to={to} end={to === '/'} key={to} className="desktop-tab">
+          {desktopTabs.map(({ to, label, icon: Icon }) => <NavLink to={to} end={to === '/'} key={to} className="desktop-tab">
             <Icon size={19} strokeWidth={1.9} /><span>{label}</span>
           </NavLink>)}
         </nav>
@@ -45,7 +49,7 @@ export function Shell({ data, theme, reduced, onTheme, children }: {
     </aside>
     <div className="workspace">
       <header className="topbar">
-        <div className="topbar-desktop">Ruang Latihan <ChevronRight size={14} /> <strong>Half Marathon</strong></div>
+        <div className="topbar-desktop">Tempo <ChevronRight size={14} /> <strong>Ruang lari pribadi</strong></div>
         <div className="topbar-mobile"><Logo /></div>
         <div className="topbar-tools">
           {data.demo && <Link to="/onboarding" className="demo-pill"><i /> <span>Mode demo</span><ArrowUpRight size={13} /></Link>}

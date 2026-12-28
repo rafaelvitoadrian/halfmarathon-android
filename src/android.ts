@@ -4,7 +4,7 @@ import { journalWriter, parseJournal } from './domain/journal'
 import { type AppData } from './domain/model'
 import { STORAGE_KEY, loadData } from './domain/state'
 
-type DocumentType = 'application/json' | 'text/calendar'
+type DocumentType = 'application/gpx+xml' | 'application/json' | 'text/calendar'
 
 const TempoJournal = registerPlugin<{
   read(): Promise<{ text?: string } | undefined>

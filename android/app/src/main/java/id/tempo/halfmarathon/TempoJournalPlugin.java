@@ -92,14 +92,20 @@ public class TempoJournalPlugin extends Plugin {
         }
     }
 
+    static boolean acceptsDocument(String mime, String filename) {
+        if (filename == null || !filename.matches("[a-z0-9-]{1,64}\\.(json|ics|gpx)")) return false;
+        return (JSON.equals(mime) && filename.endsWith(".json"))
+            || (CALENDAR.equals(mime) && filename.endsWith(".ics"))
+            || ("application/gpx+xml".equals(mime) && filename.endsWith(".gpx"));
+    }
+
     @PluginMethod
     public void exportDocument(PluginCall call) {
         String id = call.getString("id", "");
         String mime = call.getString("mime", "");
         String filename = call.getString("filename", "");
         if (!id.matches("[a-f0-9-]{36}") || !exportFile(id).isFile() ||
-            !(JSON.equals(mime) || CALENDAR.equals(mime)) ||
-            !filename.matches("[a-z0-9-]{1,64}\\.(json|ics)")) {
+            !acceptsDocument(mime, filename)) {
             call.reject("DOCUMENT_ARGUMENT");
             return;
         }
