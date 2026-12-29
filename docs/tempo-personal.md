@@ -1,4 +1,4 @@
-# Peta dan analisis pribadi di Tempo 2.4.0-preview
+# Peta dan analisis pribadi di Tempo 2.4.0
 
 ## Penggunaan
 
