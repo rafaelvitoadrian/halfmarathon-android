@@ -32,7 +32,7 @@ export default function Gpx({ track }: { track: Point[] }) {
     <details className="gpx-share">
       <summary>Ekspor GPX</summary>
       <p>
-        File berisi koordinat tanpa nama dan waktu. Periksa jalurnya sebelum berbagi. Radius menghapus titik di
+        File berisi koordinat dan elevasi yang tersedia, tanpa nama dan waktu. Periksa jalurnya sebelum berbagi. Radius menghapus titik di
         sekitar awal dan akhir, tetapi lokasi masih bisa dikenali.
       </p>
       <label className="field">

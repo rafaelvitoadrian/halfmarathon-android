@@ -4,16 +4,24 @@ import { useEffect, useRef, useState } from 'react'
 import { Crosshair, Layers3 } from 'lucide-react'
 import { legs, visits } from '../domain/atlas'
 import { coordinate } from '../domain/navigation'
+import { drawOffline } from './MapLayer'
+import type { Area } from '../domain/offline'
 import type { Point } from '../domain/model'
 
 export default function PersonalMap({
   tracks,
   heat = false,
   index,
+  areas,
+  localOnly = false,
+  live,
 }: {
   tracks: Point[][]
   heat?: boolean
   index?: number
+  areas?: Area[]
+  localOnly?: boolean
+  live?: Point
 }) {
   const element = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -21,7 +29,7 @@ export default function PersonalMap({
   const [street, show] = useState(false)
   const [failed, fail] = useState(false)
   const [zoom, setZoom] = useState(14)
-  const last = tracks[0]?.[index ?? -1]
+  const last = live ?? tracks[0]?.[index ?? -1]
   function fit() {
     if (bounds.current?.isValid())
       map.current?.fitBounds(bounds.current, { animate: false, padding: [34, 34], maxZoom: 17 })
@@ -29,7 +37,7 @@ export default function PersonalMap({
   useEffect(() => {
     const view = L.map(element.current!, {
       attributionControl: false,
-      preferCanvas: true,
+      preferCanvas: false,
       zoomAnimation: false,
       fadeAnimation: false,
       maxZoom: 19,
@@ -65,6 +73,8 @@ export default function PersonalMap({
     const view = map.current!,
       group = L.layerGroup().addTo(view)
     const box = L.latLngBounds([])
+    const offline = !street && areas?.length ? drawOffline(view, areas, group) : undefined
+    if (!tracks.length && offline) box.extend(offline.box)
     // Bound drawing work for long histories, without changing the recorded points.
     let grid = 5
     let cells = heat ? visits(tracks, grid, 4000) : []
@@ -90,16 +100,30 @@ export default function PersonalMap({
       line.addTo(group)
     }
     if (heat) {
-      for (const cell of cells) {
-        const strength = cell.count / peak
-        L.circle([cell.lat, cell.lng], {
-          radius: 6.2 * grid,
-          stroke: false,
-          fillColor: strength > 0.67 ? '#ce2d13' : '#ff8730',
-          fillOpacity: 0.17 + strength * 0.65,
-          interactive: false,
-        }).addTo(group)
+      // Eight merged SVG paths keep the number of layers bounded and have no pending canvas frames.
+      const bands = Array.from({ length: 8 }, () => [] as L.LatLngTuple[][][])
+      const half = grid / 200000
+      for (const { lat, lng, count } of cells) {
+        const level = Math.ceil((8 * count) / peak) - 1
+        bands[level].push([
+          [
+            [lat - half, lng - half],
+            [lat - half, lng + half],
+            [lat + half, lng + half],
+            [lat + half, lng - half],
+          ],
+        ])
       }
+      bands.forEach((polygons, i) => {
+        if (!polygons.length) return
+        L.polygon(polygons, {
+          stroke: false,
+          fillColor: i > 4 ? '#ce2d13' : '#ff8730',
+          fillOpacity: 0.17 + (i + 1) * 0.08,
+          interactive: false,
+          smoothFactor: 0,
+        }).addTo(group)
+      })
     } else if (tracks.length === 1) {
       const points = tracks[0]
       for (const [p, txt] of [
@@ -119,11 +143,14 @@ export default function PersonalMap({
     bounds.current = box
     fit()
     return () => {
+      offline?.clear()
       group.remove()
     }
-  }, [tracks, heat])
+  }, [tracks, heat, areas, street])
   useEffect(() => {
     if (!last) return
+    if (live && !map.current!.getBounds().pad(-0.15).contains(coordinate(live)))
+      map.current!.panTo(coordinate(live), { animate: false })
     const marker = L.circleMarker(coordinate(last), {
       radius: 8,
       color: 'white',
@@ -134,7 +161,7 @@ export default function PersonalMap({
     return () => {
       marker.remove()
     }
-  }, [last])
+  }, [last, live, street, areas])
   return (
     <div className="private-map">
       <div className="map-frame">
@@ -146,30 +173,32 @@ export default function PersonalMap({
         <button className="icon-button map-fit" onClick={fit} aria-label="Tampilkan seluruh lintasan">
           <Crosshair size={19} />
         </button>
-        {street ? (
+        {street || areas?.length ? (
           <a
             className="map-credit"
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
             rel="noreferrer"
           >
-            © OpenStreetMap
+            {street ? '' : 'Offline · '}© OpenStreetMap
           </a>
         ) : (
           <div className="map-credit">Jejak lokal · z{zoom}</div>
         )}
       </div>
-      <div className="atlas-caption">
-        <button className="text-link" aria-pressed={street} onClick={() => show(!street)}>
-          <Layers3 size={17} />
-          {street ? 'Matikan peta jalan' : 'Aktifkan peta jalan'}
-        </button>
-        <span>
-          {street && failed
-            ? 'Peta belum termuat. Garis GPS tetap tersedia.'
-            : 'OpenStreetMap menerima area yang dilihat saat peta jalan aktif.'}
-        </span>
-      </div>
+      {!localOnly && (
+        <div className="atlas-caption">
+          <button className="text-link" aria-pressed={street} onClick={() => show(!street)}>
+            <Layers3 size={17} />
+            {street ? 'Matikan peta jalan' : 'Aktifkan peta jalan'}
+          </button>
+          <span>
+            {street && failed
+              ? 'Peta belum termuat. Garis GPS tetap tersedia.'
+              : 'OpenStreetMap menerima area yang dilihat saat peta jalan aktif.'}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

@@ -183,8 +183,13 @@ public class RunService extends Service implements LocationListener {
             }
             last = p;
             coach.turn(p,meters);
-            points.put(new JSONArray().put(Math.round(p.getLatitude()*1e5)).put(Math.round(p.getLongitude()*1e5))
-                .put(Math.round(duration()/1000.0)).put(Math.round(meters)).put(leg));
+            JSONArray sample = new JSONArray().put(Math.round(p.getLatitude()*1e5)).put(Math.round(p.getLongitude()*1e5))
+                .put(Math.round(duration()/1000.0)).put(Math.round(meters)).put(leg);
+            if (p.hasAltitude() && p.hasVerticalAccuracy() && p.getVerticalAccuracyMeters() <= 10
+                    && p.getAltitude() >= -500 && p.getAltitude() <= 10000) {
+                sample.put(Math.round(p.getAltitude()));
+            }
+            points.put(sample);
             if (points.length()%5==1) checkpoint(this);
         }
     }

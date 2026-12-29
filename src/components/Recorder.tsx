@@ -11,6 +11,7 @@ import { bends } from '../domain/navigation'
 import { CoachSettings,LiveRun,type Recording } from './Running'
 import { coachSchema,type Coach } from '../domain/coach'
 
+const PersonalMap=lazy(()=>import('./PersonalMap'))
 const StreetMap=lazy(()=>import('./StreetMap'))
 type Status=Recording
 const GPS = registerPlugin<{control(opts:{action:string;id?:string;offset?:number;settings?:Coach;turns?:(number|string)[][]}):Promise<Status>}>('RunGPS')
@@ -37,6 +38,8 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
   const course=courses.find(c=>c.id===route)
   const routes=useMemo(()=>runs.filter(r=>r.track),[runs])
   const guide=course?.points??routes.find(r=>r.id===route)?.track
+  const [local,setLocal]=useState(false)
+  const offlineTracks=useMemo(()=>guide?[guide]:[],[guide])
   const defaults:Coach={audio:true,autoPause:true,pacer:true,interval:1000,goal:Math.max(100,Math.round((distance || 5)*100)*10),
     pace:Math.min(1800,Math.max(120,Math.round(data.profile.fiveK/5)+60)),run:0,walk:0}
   const config=data.coach??defaults
@@ -107,6 +110,8 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
     </select></label>}
     {guide && <Guide key={route} points={guide} cues={course?.cues} position={s?.active && s.signal ? point:undefined} />}
     <button className="button secondary" aria-expanded={street} onClick={()=>setStreet(!street)}>{street?'Tutup peta jalan':'Buka peta jalan'}</button>
+    {!!data.offlineMaps?.length && !street && <button className="button secondary" aria-expanded={local} onClick={()=>setLocal(!local)}>{local?'Tutup peta offline':'Buka peta offline'}</button>}
+    {local && !street && !!data.offlineMaps?.length && <Suspense fallback={<div className="skeleton map-canvas"/>}><PersonalMap areas={data.offlineMaps} localOnly tracks={offlineTracks} live={point}/></Suspense>}
     {street ? <Suspense fallback={<div className="skeleton map-canvas" role="status" aria-label="Memuat peta" />}>
       <StreetMap recording={s?.active} guide={guide} track={s?.points} save={addCourse}/>
     </Suspense> : <>

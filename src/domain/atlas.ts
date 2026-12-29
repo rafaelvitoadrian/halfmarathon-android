@@ -91,6 +91,11 @@ export function parseGpx(xml: string) {
       )
         throw invalid()
       const p: Point = [Math.round(+lat * 1e5), Math.round(+lon * 1e5), 0, 0, index + 1]
+      const height = Array.from(node.children)
+        .find((child) => child.localName === 'ele')
+        ?.textContent?.trim()
+      if (height && decimal.test(height) && +height >= -500 && +height <= 10000)
+        p.push(Math.round(+height * 10) / 10)
       const prev = points.at(-1)
       if (prev && prev[4] === p[4]) {
         const d = apart(prev, p)
@@ -130,7 +135,17 @@ export function gpxText(track: Point[], radius: number) {
       .map(
         (g) =>
           '<trkseg>' +
-          g.map(([lat, lng]) => '<trkpt lat="' + lat / 1e5 + '" lon="' + lng / 1e5 + '"/>').join('') +
+          g
+            .map(
+              ([lat, lng, , , , ele]) =>
+                '<trkpt lat="' +
+                lat / 1e5 +
+                '" lon="' +
+                lng / 1e5 +
+                '"' +
+                (ele === undefined ? '/>' : '><ele>' + ele + '</ele></trkpt>'),
+            )
+            .join('') +
           '</trkseg>',
       )
       .join('') +
@@ -206,10 +221,11 @@ export function displayRuns(runs: Run[], demo: boolean) {
           Math.round(time),
           Math.round(fraction * r.km * 1000),
           1,
+          Math.round(41 + 10 * Math.sin(fraction * Math.PI * 4) + 6 * Math.sin(fraction * Math.PI * 8)),
         ])
       }
     }
-    track.push([track[0][0], track[0][1], r.seconds, Math.round(r.km * 1000), 1])
+    track.push([track[0][0], track[0][1], r.seconds, Math.round(r.km * 1000), 1, 41])
     return { ...r, track, routeName: loop ? 'Putaran taman · contoh' : 'Lintasan kota · contoh' }
   })
 }

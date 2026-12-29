@@ -24,9 +24,9 @@ export const profileSchema = z.object({
   message: 'Pilih tanggal race pada atau setelah tanggal mulai, maksimal dua tahun.',
 })
 
-// Lat/lng in 1e-5 degrees, active seconds, cumulative metres, continuous leg.
+// Lat/lng in 1e-5 degrees, active seconds, cumulative metres, continuous leg, optional altitude in metres.
 const point = z.tuple([z.int().min(-9000000).max(9000000), z.int().min(-18000000).max(18000000),
-  z.int().min(0).max(86400), z.int().min(0).max(151000), z.int().nonnegative()])
+  z.int().min(0).max(86400), z.int().min(0).max(151000), z.int().nonnegative()], z.number().min(-500).max(10000)).refine(p => p.length <= 6)
 export type Point = z.infer<typeof point>
 const runSchema = z.object({
   track: z.array(point).min(2).max(18000).refine(points => points.every((p,i) =>
@@ -71,6 +71,15 @@ export const appSchema = z.object({
     points:z.array(point).min(2).max(18000),
     cues:z.array(cueSchema).min(1).max(2000)
   }).refine(route=>route.cues.every(c=>c.index<route.points.length))).max(50).optional(),
+  offlineMaps: z.array(z.object({
+    id:z.string().uuid(), name:z.string().trim().min(1).max(60),
+    ways:z.array(z.object({
+      kind:z.enum(['road','major','trail','park','water']),
+      name:z.string().max(80),
+      line:z.array(z.int().min(-18000000).max(18000000)).min(4).max(60000)
+        .refine(a=>a.length%2===0 && a.every((n,i)=>i%2===1 || Math.abs(n)<=8500000))
+    })).min(1).max(5000).refine(list=>list.reduce((n,w)=>n+w.line.length,0)<=60000)
+  })).max(3).optional(),
   board: boardSchema.optional(),
   coach:coachSchema.optional(),
   readiness: z.array(readinessSchema).max(JOURNAL_ITEMS).optional(),

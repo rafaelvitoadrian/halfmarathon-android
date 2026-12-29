@@ -439,3 +439,23 @@ button.week-day .day-run { color: var(--accent-strong); }
  .dashboard-heading .program-link svg {display:none}
  .activity-metrics dd {font-size:clamp(.96rem,4.7vw,1.27rem)}
 }
+
+/* Rute, performa, dan peta offline */
+.atlas > .altitude {background:var(--surface);padding:clamp(16px,4vw,24px);border-radius:24px}
+.altitude,.offline-tools,.repeat-run {display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.altitude h2 {display:flex;align-items:center;gap:8px;font-size:1.16rem;letter-spacing:-.03em;margin:0}
+.altitude svg {display:block}
+.gpx-share summary svg {display:inline;vertical-align:middle;margin-right:6px}
+.fastest summary {font-weight:700;cursor:pointer;padding:9px 0}
+.fastest table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.fastest td,.fastest th {padding-block:10px;text-align:right;border-bottom:1px solid var(--border)}
+.fastest th {font-size:.86rem;color:var(--muted)}
+.fastest :is(td,th):first-child {text-align:left}
+.repeat-run,.suggestion {padding:14px;border-radius:17px;background:var(--bg)}
+.suggestion {display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center}
+.suggestion .route-map {width:72px;max-height:64px}
+.suggestion a {grid-column:1/-1}
+.suggestion small {display:block}
+.finder-check {display:flex;align-items:center;min-height:44px;gap:10px}
+.finder-check input {width:20px;height:20px;accent-color:var(--accent)}
+.personal-gap {margin-block:10px;display:grid;gap:5px}

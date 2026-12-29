@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Activity, ArrowLeft, ArrowUpRight, MapPinned, Search } from 'lucide-react'
-import type { AppData, Run, Week, Session } from '../domain/model'
+import { kindInfo, type AppData, type Run, type Week, type Session } from '../domain/model'
 import { addDays, clock, dateLabel, numberLabel } from '../domain/date'
 import { displayRuns, similarRuns, halfPaces } from '../domain/atlas'
 import { sessionFor } from '../domain/state'
@@ -10,10 +10,11 @@ import { sourceName } from '../domain/health'
 import { Trace } from '../components/RouteView'
 import { RunReview } from '../components/Recovery'
 import PersonalMap from '../components/PersonalMap'
+import { Elevation, Efforts, Replay } from '../components/Terrain'
 import Gpx from '../components/Gpx'
 import { Follow } from './Atlas'
 
-const title = (r: Run) =>
+const title = (r: Run, session?: Session) =>
   r.routeName ||
   (r.retest
     ? 'Tes ulang 5 km'
@@ -21,7 +22,9 @@ const title = (r: Run) =>
       ? sourceName(r.healthSource)
       : r.track
         ? 'Lari GPS'
-        : 'Lari mandiri')
+        : session
+          ? kindInfo[session.kind]
+          : 'Lari mandiri')
 function Stats({ run }: { run: Pick<Run, 'km' | 'seconds'> }) {
   return (
     <dl className="activity-metrics">
@@ -48,8 +51,10 @@ function Analysis({
   run,
   runs,
   sample,
+  areas,
   session,
 }: {
+  areas?: AppData['offlineMaps']
   session?: Session
   run: Run
   runs: Run[]
@@ -74,13 +79,13 @@ function Analysis({
         <div className="eyebrow">
           {dateLabel(run.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </div>
-        <h1>{title(run)}</h1>
+        <h1>{title(run, session)}</h1>
       </header>
       <section id="lintasan" style={{ scrollMarginTop: 80 }} className="panel atlas-box">
         <Stats run={run} />
         {track && point && (
           <>
-            <PersonalMap tracks={tracks} index={position} />
+            <PersonalMap tracks={tracks} index={position} areas={areas} />
             <label className="field">
               Telusuri lintasan · {numberLabel(point[3] / 1000, 2)} km · {clock(point[2])}
               <input
@@ -91,6 +96,7 @@ function Analysis({
                 onChange={(e) => seek(+e.target.value)}
               />
             </label>
+            {other.length > 0 && <Replay run={run} others={other} point={point} />}
             {sample ? (
               <p>Contoh lintasan untuk mengenal fitur. Tidak tersedia untuk navigasi.</p>
             ) : (
@@ -106,6 +112,12 @@ function Analysis({
           {track && !sample ? 'Edit atau pilih segmen' : 'Edit catatan'} <ArrowUpRight size={15} />
         </Link>
       </section>
+      {track && (
+        <>
+          <Elevation track={track} position={position} />
+          <Efforts track={track} />
+        </>
+      )}
       {halves && (
         <section className="panel atlas-box">
           <h2>Ritme lari</h2>
@@ -202,6 +214,10 @@ export default function Activities({ data, today, weeks }: { weeks: Week[]; data
   const [limit, more] = useState(8)
   const query = useDeferredValue(text).trim().toLocaleLowerCase('id')
   const runs = useMemo(() => displayRuns(data.runs, data.demo), [data.runs, data.demo])
+  const sessions = useMemo(
+    () => new Map(weeks.flatMap((w) => w.sessions.map((s) => [s.id, s] as const))),
+    [weeks],
+  )
   const list = useMemo(
     () =>
       runs
@@ -211,15 +227,20 @@ export default function Activities({ data, today, weeks }: { weeks: Week[]; data
               (filter === 'gps' && r.track) ||
               (filter === 'health' && r.healthSource) ||
               (filter === 'month' && r.date >= addDays(today, -29) && r.date <= today)) &&
-            (!query || [title(r), r.notes, r.date].join(' ').toLocaleLowerCase('id').includes(query)),
+            (!query ||
+              [title(r, sessions.get(r.sessionId ?? '')), r.notes, r.date]
+                .join(' ')
+                .toLocaleLowerCase('id')
+                .includes(query)),
         )
         .sort((a, b) => b.date.localeCompare(a.date)),
-    [query, runs, filter, today],
+    [query, runs, filter, today, sessions],
   )
   if (id) {
     const run = runs.find((r) => r.id === id)
     return run ? (
       <Analysis
+        areas={data.offlineMaps}
         session={sessionFor(weeks, run.sessionId)}
         key={id}
         run={run}
@@ -292,7 +313,7 @@ export default function Activities({ data, today, weeks }: { weeks: Week[]; data
           <div className="atlas-line">
             <div>
               <small>{dateLabel(r.date, { day: 'numeric', month: 'long', year: 'numeric' })}</small>
-              <h2>{title(r)}</h2>
+              <h2>{title(r, sessions.get(r.sessionId ?? ''))}</h2>
             </div>
             {r.track ? <MapPinned /> : <ArrowUpRight />}
           </div>

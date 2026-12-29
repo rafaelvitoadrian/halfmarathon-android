@@ -6,6 +6,8 @@ import { displayRuns, parseGpx } from '../domain/atlas'
 import { addDays, clock, dateLabel, numberLabel } from '../domain/date'
 import type { AppData } from '../domain/model'
 import PersonalMap from '../components/PersonalMap'
+import { OfflineMaps } from '../components/OfflineMaps'
+import { Elevation, RouteFinder } from '../components/Terrain'
 import Gpx from '../components/Gpx'
 import StreetMap, { type Course } from '../components/StreetMap'
 
@@ -146,7 +148,8 @@ export default function Atlas({
         </section>
       ) : preview ? (
         <section className="panel atlas-box">
-          <PersonalMap tracks={previewTracks} />
+          <PersonalMap tracks={previewTracks} areas={data.offlineMaps} />
+          <Elevation track={preview.points} />
           <label className="field">
             Nama rute
             <input value={name} maxLength={64} onChange={(e) => rename(e.target.value)} />
@@ -180,6 +183,7 @@ export default function Atlas({
           <PersonalMap
             key={current && mode === 'library' ? current.id : mode + days}
             tracks={tracks}
+            areas={data.offlineMaps}
             heat={mode === 'heat'}
           />
           {mode === 'heat' && (
@@ -196,6 +200,7 @@ export default function Atlas({
               <strong>
                 {numberLabel(current.points.at(-1)![3] / 1000, 2)} km · {current.name}
               </strong>
+              <Elevation track={current.points} />
               <Follow id={current.id} />
               <Gpx key={current.id} track={current.points} />
             </>
@@ -221,6 +226,14 @@ export default function Atlas({
       {!online && !preview && (
         <section className="panel atlas-box">
           <h2>Siapkan rute</h2>
+          <RouteFinder data={data} />
+          <OfflineMaps
+            areas={data.offlineMaps}
+            center={
+              mode === 'library' ? current?.points[0] : data.runs.find((r) => r.id === runs[0]?.id)?.track?.[0]
+            }
+            save={(offlineMaps) => save({ ...data, offlineMaps })}
+          />
           <div className="atlas-actions">
             {android ? (
               <button disabled={busy} className="button secondary" onClick={() => read()}>
@@ -272,7 +285,8 @@ export default function Atlas({
               <strong>{r.routeName || 'Lari GPS'}</strong>
               <br />
               <small>
-                {dateLabel(r.date, { day: 'numeric', month: 'short', year: 'numeric' })} · {clock(r.seconds / r.km)}/km
+                {dateLabel(r.date, { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
+                {clock(r.seconds / r.km)}/km
               </small>
             </div>
             <span>{numberLabel(r.km, 2)} km →</span>
