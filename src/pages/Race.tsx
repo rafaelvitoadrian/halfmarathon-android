@@ -39,7 +39,7 @@ export default function Race({ data, today, reduced, save, onFinish }: {
     else setError('Tempo gagal menyimpan waktu finis. Coba lagi.')
   }
   return <div className="page-stack">
-    <Link to="/" className="text-link"><ArrowLeft size={16} /> Kembali ke Hari Ini</Link>
+    <Link to="/latihan" className="text-link"><ArrowLeft size={16} /> Kembali ke Hari Ini</Link>
     <section className="race-screen">
       <span className="race-orb one" /><span className="race-orb two" />
       <span className="sky-object"><img src={data.raceFinish ? '/welcome/medal.webp' : '/welcome/flag.webp'} alt="" /></span>

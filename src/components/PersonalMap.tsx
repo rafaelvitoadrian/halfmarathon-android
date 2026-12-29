@@ -15,6 +15,7 @@ export default function PersonalMap({
   areas,
   localOnly = false,
   live,
+  trail,
 }: {
   tracks: Point[][]
   heat?: boolean
@@ -22,17 +23,22 @@ export default function PersonalMap({
   areas?: Area[]
   localOnly?: boolean
   live?: Point
+  trail?: Point[]
 }) {
   const element = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const bounds = useRef<L.LatLngBounds | null>(null)
+  const recorded = useRef<L.Polyline | null>(null)
   const [street, show] = useState(false)
   const [failed, fail] = useState(false)
   const [zoom, setZoom] = useState(14)
   const last = live ?? tracks[0]?.[index ?? -1]
   function fit() {
-    if (bounds.current?.isValid())
-      map.current?.fitBounds(bounds.current, { animate: false, padding: [34, 34], maxZoom: 17 })
+    const combined = L.latLngBounds([])
+    if (bounds.current?.isValid()) combined.extend(bounds.current)
+    if (recorded.current?.getBounds().isValid()) combined.extend(recorded.current.getBounds())
+    if (combined.isValid())
+      map.current?.fitBounds(combined, { animate: false, padding: [34, 34], maxZoom: 17 })
   }
   useEffect(() => {
     const view = L.map(element.current!, {
@@ -147,6 +153,22 @@ export default function PersonalMap({
       group.remove()
     }
   }, [tracks, heat, areas, street])
+  // Keep the base route and offline tiles mounted while the GPS trace grows.
+  useEffect(() => {
+    if (!trail?.length) return
+    const stride = Math.ceil(trail.length / 1500)
+    const sampled: Point[] = []
+    for (let i = 0; i < trail.length - 1; i += stride) sampled.push(trail[i])
+    sampled.push(trail[trail.length - 1])
+    const line = L.polyline(legs(sampled).map(leg => leg.map(coordinate)), {
+      color: '#1562cb', weight: 4, interactive: false, className: 'live-path',
+    }).addTo(map.current!)
+    recorded.current = line
+    return () => {
+      line.remove()
+      recorded.current = null
+    }
+  }, [trail, tracks, areas])
   useEffect(() => {
     if (!last) return
     if (live && !map.current!.getBounds().pad(-0.15).contains(coordinate(live)))

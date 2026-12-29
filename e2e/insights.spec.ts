@@ -61,7 +61,13 @@ test('Rekam, jeda, simpan segmen lalu buka kembali rute GPS dari jurnal Android'
   await click('Simpan pengaturan lari')
   await expect(page.getByText('Pengaturan tersimpan.')).toBeVisible()
   await page.reload()
+  const outbound:string[]=[]
+  await page.route(/openstreetmap|osrm/i,req=>{outbound.push(req.request().url());return req.abort()})
   await click('Mulai GPS')
+  await expect(page.locator('.live-path')).toHaveCount(1)
+  await page.getByRole('button',{name:'Tampilkan seluruh lintasan'}).click()
+  await expect(page.locator('.live-path')).toHaveAttribute('d',/L/)
+  expect(outbound).toEqual([])
   await expect(page.locator('.live-race')).toContainText('1:12 lebih lambat · 133 m')
   await expect(page.locator('.live-phase')).toContainText('Lari')
   await click('Kunci tombol jeda')

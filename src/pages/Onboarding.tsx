@@ -63,7 +63,7 @@ export default function Onboarding({ onFinish, reduced, replacing }: { onFinish:
   const short = race && start && daysBetween(start, race) < 111
 
   return <main className="onboarding-layout">
-    <div className="onboarding-top"><Logo /><Link className="text-link" to="/">Hari Ini <ArrowRight size={16} /></Link></div>
+    <div className="onboarding-top"><Logo /><Link className="text-link" to="/latihan">Hari Ini <ArrowRight size={16} /></Link></div>
     <div className="panel onboarding-card">
       <div className="onboarding-progress"><span>Langkah {ready ? 3 : step + 1} dari 3</span><div><motion.i initial={false} animate={{ scaleX: (ready ? 3 : step + 1) / 3 }} transition={quick} /></div></div>
       {ready ? <div className="building-state" role="status"><span className="metric-icon"><CalendarDays size={23} /></span><h1>Program kamu sedang disusun</h1><p>Tempo sedang menyiapkan jadwal menuju garis finis.</p><div className="skeleton skeleton-long" /><div className="skeleton skeleton-short" /><div className="skeleton skeleton-long" /></div>

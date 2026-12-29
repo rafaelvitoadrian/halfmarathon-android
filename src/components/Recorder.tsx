@@ -61,7 +61,7 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
     let disposed=false
     let timer:number
     async function poll(){
-      try { await refresh() } catch { show('Tidak dapat membaca GPS. Buka kembali Catat.') }
+      try { await refresh() } catch { show('Tidak dapat membaca GPS. Buka kembali tab Rekam.') }
       if (!disposed && (last.current?.active || !last.current)) timer=window.setTimeout(poll,1000)
     }
     if (!busy) void poll()
@@ -86,9 +86,11 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
     finally { setBusy(false) }
   }
   const s=status
+  const showLocalMap = !street && (local || (android && (guide || point)))
   const elapsed=(s?.elapsed??0)/1000
   return <section className="panel chart-card insights">
     <h2>{s?.id?'Lari langsung':'Rute lari'}</h2>
+    {android && error && <p role="alert">{error}</p>}
     {android && !s?.id && <>
       <div className="start-run">
        <div><strong>Lari di luar ruangan</strong>
@@ -113,18 +115,18 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
       {courses.map(c=><option key={c.id} value={c.id}>{c.name} · {numberLabel(c.points.at(-1)![3]/1000,2)} km</option>)}
       {routes.map(r=><option key={r.id} value={r.id}>{r.routeName || dateLabel(r.date)} · {numberLabel(r.km,2)} km</option>)}
     </select></label>}
-    {android && !street && !local && (guide || point) &&
+    {showLocalMap &&
       <Suspense fallback={<div className="skeleton map-canvas"/>}>
-        <PersonalMap areas={data.offlineMaps} localOnly tracks={offlineTracks} live={point}/>
+        <PersonalMap areas={data.offlineMaps} localOnly tracks={offlineTracks} live={point} trail={s?.points}/>
       </Suspense>}
     {guide && <Guide key={route} points={guide} cues={course?.cues} position={s?.active && s.signal ? point:undefined} />}
     <button className="button secondary" aria-expanded={street} onClick={()=>setStreet(!street)}>{street?'Tutup peta jalan':'Buka peta jalan'}</button>
-    {!!data.offlineMaps?.length && !street && <button className="button secondary" aria-expanded={local} onClick={()=>setLocal(!local)}>{local?'Tutup peta offline':'Buka peta offline'}</button>}
-    {local && !street && !!data.offlineMaps?.length && <Suspense fallback={<div className="skeleton map-canvas"/>}><PersonalMap areas={data.offlineMaps} localOnly tracks={offlineTracks} live={point}/></Suspense>}
+    {!!data.offlineMaps?.length && !street && !(android && (guide || point)) && <button className="button secondary" aria-expanded={local} onClick={()=>setLocal(!local)}>{local?'Tutup peta offline':'Buka peta offline'}</button>}
     {street ? <Suspense fallback={<div className="skeleton map-canvas" role="status" aria-label="Memuat peta" />}>
       <StreetMap recording={s?.active} guide={guide} track={s?.points} save={addCourse}/>
     </Suspense> : <>
-      {(guide || s?.points.length) ? <Trace track={s?.points??[]} guide={guide}/> : null}
+      {showLocalMap && point && guide && <small>Oranye untuk panduan rute, biru untuk jejak lari Anda.</small>}
+      {!showLocalMap && (guide || s?.points.length) ? <Trace track={s?.points??[]} guide={guide}/> : null}
       <p>Peta jalan memakai internet. OpenStreetMap menerima area peta yang dibuka.</p>
     </>}
     {guide && !course && <Link className="text-link" to={'/catat?edit='+encodeURIComponent(route)}>Lihat segmen dan waktu</Link>}
@@ -134,7 +136,6 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
     </div> : <button className="text-link" onClick={()=>setDeleting(true)}>Hapus rute</button>)}
     {android && <>
       {!s?.id && <p>GPS merekam sampai dijeda, termasuk saat layar terkunci. Rute ikut tersimpan di cadangan JSON.{demo && ' Anda sedang memakai data demo. Buat profil agar rekaman tidak hilang saat beralih.'}</p>}
-      {error && <p role="alert">{error}</p>}
       {discard ? <div className="form-actions"><button disabled={busy} className="button primary" onClick={()=>control('clear')}>Buang rekaman</button><button className="button secondary" onClick={()=>confirm(false)}>Batal</button></div>
       : <div className="form-actions">
         {s?.id && !attached && !s.active && <button disabled={busy} className="button primary" onClick={()=>control('resume')}>{busy?'Menyiapkan…':'Lanjutkan'}</button>}

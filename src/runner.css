@@ -482,3 +482,19 @@ body:has(.runner-ui),
 .runner-ui progress {
   accent-color: var(--accent);
 }
+.social-feed progress {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--border);
+}
+.social-feed progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.social-feed progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.social-feed progress::-moz-progress-bar {
+  background: var(--accent);
+}
