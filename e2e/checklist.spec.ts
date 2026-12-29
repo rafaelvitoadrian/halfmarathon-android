@@ -4,6 +4,7 @@ test('centang harian, centang mingguan dan pembatalan tetap konsisten saat dibuk
   const key = 'tempo-half-marathon-v1'
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
+  await page.getByRole('link', { name: /Latihan hari ini/ }).click()
   const hero = page.locator('.hero .session-check input')
   await expect(hero).toBeVisible()
   const before = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), key)

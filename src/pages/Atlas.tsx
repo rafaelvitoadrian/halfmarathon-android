@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Map, MapPin, Navigation, Route, Upload } from 'lucide-react'
+import { Search, Map, MapPin, Navigation, Route, Upload } from 'lucide-react'
 import { android, importAndroidDocument } from '../android'
 import { displayRuns, parseGpx } from '../domain/atlas'
 import { addDays, clock, dateLabel, numberLabel } from '../domain/date'
@@ -36,16 +36,19 @@ export default function Atlas({
   const [busy, wait] = useState(false)
   const [preview, previewRoute] = useState<ReturnType<typeof parseGpx>>()
   const [name, rename] = useState('')
+  const [query, search] = useState('')
+  const term = useDeferredValue(query.trim().toLocaleLowerCase('id'))
   const runs = useMemo(
     () =>
       displayRuns(data.runs, data.demo)
-        .filter((r) => r.track && r.date <= today && (!days || r.date >= addDays(today, 1 - days)))
+        .filter((r) => r.track && (!term || ((r.routeName || 'Lari GPS')+' '+r.date).toLocaleLowerCase('id').includes(term)) && r.date <= today && (!days || r.date >= addDays(today, 1 - days)))
         .sort((a, b) => b.date.localeCompare(a.date)),
-    [data.runs, data.demo, days, today],
+    [data.runs, data.demo, days, today, term],
   )
   const previewTracks = useMemo(() => (preview ? [preview.points] : []), [preview])
   const courses = data.courses ?? []
-  const current = courses.find((c) => c.id === selected) ?? courses[0]
+  const matches = courses.filter(c => c.name.toLocaleLowerCase('id').includes(term))
+  const current = matches.find((c) => c.id === selected) ?? matches[0]
   const tracks = useMemo(
     () => (mode === 'library' ? (current ? [current.points] : []) : runs.slice(0, 100).map((r) => r.track!)),
     [current, mode, runs],
@@ -54,6 +57,7 @@ export default function Atlas({
   async function add(course: Course) {
     if (courses.length >= 50 || !(await save({ ...data, courses: [course, ...courses] }))) return false
     sessionStorage.setItem('tempo-route', course.id)
+    search('')
     pick(course.id)
     setMode('library')
     open(false)
@@ -103,6 +107,7 @@ export default function Atlas({
             aria-pressed={mode === id}
             key={id}
             onClick={() => {
+              search('')
               setMode(id)
               open(false)
               previewRoute(undefined)
@@ -113,6 +118,12 @@ export default function Atlas({
           </button>
         ))}
       </div>
+      {!online && !preview && (
+        <label className="activity-search route-search">
+          <Search size={18} />
+          <input type="search" aria-label="Cari rute" placeholder={mode==='library'?'Cari rute tersimpan':'Cari lintasan atau tanggal'} value={query} onChange={e=>{search(e.target.value);more(6)}} />
+        </label>
+      )}
       {data.demo && mode !== 'library' && (
         <small>Mode demo memuat jalur ilustrasi. Jangan gunakan jalur contoh untuk navigasi.</small>
       )}
@@ -131,7 +142,7 @@ export default function Atlas({
         <label className="field">
           Pilih rute
           <select value={current.id} onChange={(e) => pick(e.target.value)}>
-            {courses.map((c) => (
+            {matches.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -178,6 +189,8 @@ export default function Atlas({
             Batal
           </button>
         </section>
+      ) : term && !tracks.length ? (
+        <section className="panel atlas-box"><h2>Tidak ada rute yang cocok</h2><button className="text-link" onClick={()=>search('')}>Hapus pencarian</button></section>
       ) : tracks.length ? (
         <section className="panel atlas-box">
           <PersonalMap

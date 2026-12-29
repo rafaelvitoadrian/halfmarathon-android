@@ -3,6 +3,7 @@ test('Saran harian terhubung ke jadwal, tersimpan, dan bisa dibatalkan', async (
   await page.setViewportSize({ width: 360, height: 800 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
+  await page.getByRole('link', { name: /Latihan hari ini/ }).click()
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const stats = page.locator('.hero-stats')
   const before = await stats.innerText()

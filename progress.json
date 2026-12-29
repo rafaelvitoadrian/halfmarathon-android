@@ -1,0 +1,92 @@
+{
+  "version": "3.0.0-alpha.1",
+  "branch": "develop/v3.0.0",
+  "platform": "GitHub",
+  "stages": [
+    {
+      "id": 1,
+      "name": "Penyimpanan lokal dan migrasi",
+      "status": "sebagian"
+    },
+    {
+      "id": 2,
+      "name": "Navigasi dan tampilan",
+      "status": "sebagian"
+    },
+    {
+      "id": 3,
+      "name": "GPS dan rekaman",
+      "status": "perlu uji perangkat"
+    },
+    {
+      "id": 4,
+      "name": "Peta dan rute",
+      "status": "sebagian"
+    },
+    {
+      "id": 5,
+      "name": "Analisis pribadi",
+      "status": "sebagian"
+    },
+    {
+      "id": 6,
+      "name": "Health Connect dan jam tangan",
+      "status": "perlu uji perangkat"
+    },
+    {
+      "id": 7,
+      "name": "Pelatih adaptif",
+      "status": "sebagian"
+    },
+    {
+      "id": 8,
+      "name": "Program latihan",
+      "status": "sebagian"
+    },
+    {
+      "id": 9,
+      "name": "Gerakan 3D",
+      "status": "sebagian"
+    },
+    {
+      "id": 10,
+      "name": "Pencapaian dan tantangan",
+      "status": "sebagian"
+    },
+    {
+      "id": 11,
+      "name": "Berbagi dan perlengkapan",
+      "status": "sebagian"
+    },
+    {
+      "id": 12,
+      "name": "Multisport",
+      "status": "direncanakan"
+    },
+    {
+      "id": 13,
+      "name": "Ekspor dan pemulihan",
+      "status": "sebagian"
+    },
+    {
+      "id": 14,
+      "name": "Kinerja perangkat",
+      "status": "perlu uji perangkat"
+    },
+    {
+      "id": 15,
+      "name": "Pengujian",
+      "status": "sebagian"
+    },
+    {
+      "id": 16,
+      "name": "Perbaikan hasil uji",
+      "status": "direncanakan"
+    },
+    {
+      "id": 17,
+      "name": "Rilis stabil",
+      "status": "direncanakan"
+    }
+  ]
+}

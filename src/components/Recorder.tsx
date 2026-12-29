@@ -90,7 +90,12 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
   return <section className="panel chart-card insights">
     <h2>{s?.id?'Lari langsung':'Rute lari'}</h2>
     {android && !s?.id && <>
-      <p>{numberLabel(config.goal/1000,2)} km · {config.pacer?'Pacer '+clock(config.pace)+'/km':'Tanpa pacer'} · {config.audio?'Audio aktif':'Audio mati'}</p>
+      <div className="start-run">
+       <div><strong>Lari di luar ruangan</strong>
+       <p>{numberLabel(config.goal/1000,2)} km · {config.pacer?'Pacer '+clock(config.pace)+'/km':'Tanpa pacer'} · {config.audio?'Audio aktif':'Audio mati'}</p>
+       <button className="text-link" onClick={()=>document.getElementById('manual-run')?.scrollIntoView({block:'start'})}>Catat manual</button></div>
+       <button disabled={busy || !s || dirty} className="button primary record-start" onClick={()=>control('start')}>{busy?'Menyiapkan…':'Mulai GPS'}</button>
+      </div>
       <div onChange={()=>mark(true)}>
         <CoachSettings config={config} busy={busy} sample={()=>void control('sample')} save={async coach=>{
           setBusy(true)
@@ -108,6 +113,10 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
       {courses.map(c=><option key={c.id} value={c.id}>{c.name} · {numberLabel(c.points.at(-1)![3]/1000,2)} km</option>)}
       {routes.map(r=><option key={r.id} value={r.id}>{r.routeName || dateLabel(r.date)} · {numberLabel(r.km,2)} km</option>)}
     </select></label>}
+    {android && !street && !local && (guide || point) &&
+      <Suspense fallback={<div className="skeleton map-canvas"/>}>
+        <PersonalMap areas={data.offlineMaps} localOnly tracks={offlineTracks} live={point}/>
+      </Suspense>}
     {guide && <Guide key={route} points={guide} cues={course?.cues} position={s?.active && s.signal ? point:undefined} />}
     <button className="button secondary" aria-expanded={street} onClick={()=>setStreet(!street)}>{street?'Tutup peta jalan':'Buka peta jalan'}</button>
     {!!data.offlineMaps?.length && !street && <button className="button secondary" aria-expanded={local} onClick={()=>setLocal(!local)}>{local?'Tutup peta offline':'Buka peta offline'}</button>}
@@ -128,7 +137,7 @@ export function Recorder({data,distance,onChange,runs, useTrack, attached, reset
       {error && <p role="alert">{error}</p>}
       {discard ? <div className="form-actions"><button disabled={busy} className="button primary" onClick={()=>control('clear')}>Buang rekaman</button><button className="button secondary" onClick={()=>confirm(false)}>Batal</button></div>
       : <div className="form-actions">
-        {!attached && !s?.active && <button disabled={busy || !s || dirty} className="button primary" onClick={()=>control(!s?.id?'start':'resume')}>{busy?'Menyiapkan…':!s?.id?'Mulai GPS':'Lanjutkan'}</button>}
+        {s?.id && !attached && !s.active && <button disabled={busy} className="button primary" onClick={()=>control('resume')}>{busy?'Menyiapkan…':'Lanjutkan'}</button>}
         {s?.id && !s.active && <>
           {!attached && <button disabled={busy || s.meters<10 || elapsed>86400} className="button secondary" onClick={()=>useTrack(s)}>Gunakan rekaman</button>}
           <button disabled={busy} className="text-link" onClick={()=>confirm(true)}>Buang</button>

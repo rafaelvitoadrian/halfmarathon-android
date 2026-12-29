@@ -11,6 +11,9 @@ import { generatePlan } from './domain/plan'
 import { badges, checkSessions, earned, emptyData, isDone, loadData, saveRun, sessionFor, STORAGE_KEY, weekDone, weekForDate } from './domain/state'
 import type { OnCheck } from './components/Checklist'
 import Welcome from './pages/Welcome'
+import Feed from './pages/Feed'
+const Groups = lazy(()=>import('./pages/Groups'))
+const Profile = lazy(()=>import('./pages/Profile'))
 import Dashboard from './pages/Dashboard'
 import Log from './pages/Log'
 import Onboarding from './pages/Onboarding'
@@ -216,7 +219,10 @@ function RoutesView({ journal }: { journal?: Journal }) {
         <Suspense fallback={<div className="panel skeleton-panel" role="status" aria-label="Memuat halaman"><div className="skeleton skeleton-short" /><div className="skeleton skeleton-long" /><div className="skeleton skeleton-long" /></div>}>
           <Routes location={location}>
             <Route path="/selamat-datang" element={data.demo ? <Welcome reduced={reduced} /> : <Navigate to="/" replace />} />
-            <Route index element={<Dashboard onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
+            <Route index element={<Feed data={data} today={today} weeks={weeks} save={setData}/>} />
+            <Route path="/grup" element={<Groups data={data} today={today} save={setData}/>} />
+            <Route path="/profil" element={<Profile data={data} today={today} weeks={weeks} save={setData}/>} />
+            <Route path="/latihan" element={<Dashboard onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
             <Route path="/peta" element={<Atlas data={data} today={today} save={setData} />} />
             <Route path="/aktivitas/:id?" element={<Activities weeks={weeks} data={data} today={today}/>} />
             <Route path="/program" element={<Program onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} />} />

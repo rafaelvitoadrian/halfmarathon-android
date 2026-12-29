@@ -31,6 +31,8 @@ export type Point = z.infer<typeof point>
 const runSchema = z.object({
   track: z.array(point).min(2).max(18000).refine(points => points.every((p,i) =>
     !i || (p[2] >= points[i-1][2] && p[3] >= points[i-1][3] && p[4] >= points[i-1][4]))).optional(),
+  favorite: z.boolean().optional(),
+  shoeId: z.uuid().optional(),
   healthSource: z.string().min(1).max(255).optional(),
   routeName: z.string().max(60).optional(),
   segment: z.object({ name: z.string().min(1).max(60), from: z.int().nonnegative(), to: z.int().positive() }).optional(),
@@ -80,6 +82,17 @@ export const appSchema = z.object({
         .refine(a=>a.length%2===0 && a.every((n,i)=>i%2===1 || Math.abs(n)<=8500000))
     })).min(1).max(5000).refine(list=>list.reduce((n,w)=>n+w.line.length,0)<=60000)
   })).max(3).optional(),
+  shoes: z.array(z.object({
+    id:z.uuid(), name:z.string().trim().min(1).max(48), initial:z.number().min(0).max(50000),
+    limit:z.number().min(1).max(50000), retired:z.boolean()
+  })).max(100).optional(),
+  challenges: z.array(z.object({
+    start:iso, key:z.enum(['distance','days','longest'])
+  })).max(1000).optional(),
+  events: z.array(z.object({
+    id:z.uuid(), title:z.string().trim().min(1).max(60), date:iso,
+    time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),km:z.number().min(.1).max(150)
+  })).max(200).optional(),
   board: boardSchema.optional(),
   coach:coachSchema.optional(),
   readiness: z.array(readinessSchema).max(JOURNAL_ITEMS).optional(),
@@ -96,7 +109,8 @@ export const appSchema = z.object({
   reduceMotion: z.boolean(),
 }).superRefine((data, ctx) => {
   const unique = (values: string[]) => values.length === new Set(values).size
-  if (!unique((data.readiness??[]).map(c=>c.date)) || !unique(data.runs.map(run => run.id)) || !unique(data.runs.flatMap(run => run.sessionId ? [run.sessionId] : []))
+  if (!unique((data.events??[]).map(e=>e.id)) || !unique((data.shoes??[]).map(s=>s.id))
+    || !unique((data.challenges??[]).map(c=>c.start+c.key)) || !unique((data.readiness??[]).map(c=>c.date)) || !unique(data.runs.map(run => run.id)) || !unique(data.runs.flatMap(run => run.sessionId ? [run.sessionId] : []))
     || !unique(data.tests.map(test => test.id)) || !unique(data.restarts.map(restart => restart.from))
     || data.restarts.some(restart => restart.source > restart.target)) {
     ctx.addIssue({ code: 'custom', message: 'Ada entri ganda atau penyesuaian minggu yang tidak valid.' })

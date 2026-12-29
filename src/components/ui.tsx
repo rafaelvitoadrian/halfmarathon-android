@@ -1,8 +1,7 @@
 import { createPortal } from 'react-dom'
-import { Sky } from './Sky'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
-import { MapPinned, Activity, ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Plus, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Map, Activity, CircleDot, UsersRound, UserRound, ArrowUpRight, Award, CalendarDays, ChartNoAxesCombined, ChevronRight, CircleHelp, Flag, Flame, Footprints, House, Moon, Mountain, Route, Settings, Sun, Timer, Trophy, X, Zap } from 'lucide-react'
 import { animate, AnimatePresence, motion } from 'framer-motion'
 import { buttonMotion, checkMotion, duration, easing, navSpring, popMotion } from '../animation'
 import type { AppData, Session } from '../domain/model'
@@ -10,21 +9,24 @@ import { clock, oneDecimal } from '../domain/date'
 import { fiveKAt, zones } from '../domain/plan'
 
 const tabs = [
-  { to: '/', label: 'Hari Ini', icon: House },
-  { to: '/peta', label: 'Peta', icon: MapPinned },
-  { to: '/catat', label: 'Rekam', icon: Plus },
-  { to: '/aktivitas', label: 'Aktivitas', icon: Activity },
-  { to: '/progres', label: 'Progres', icon: ChartNoAxesCombined },
+  { to: '/', label: 'Beranda', icon: House },
+  { to: '/peta', label: 'Peta', icon: Map },
+  { to: '/catat', label: 'Rekam', icon: CircleDot },
+  { to: '/grup', label: 'Grup', icon: UsersRound },
+  { to: '/progres', label: 'Anda', icon: UserRound },
 ]
 const desktopTabs = [...tabs,
+  { to: '/aktivitas', label: 'Aktivitas', icon: Activity },
+  { to: '/latihan', label: 'Hari Ini', icon: Timer },
   { to: '/program', label: 'Program', icon: CalendarDays },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ]
+const personal = [['/progres','Progres'], ['/aktivitas','Aktivitas'], ['/profil','Profil']]
 
 export const achievementIcons = { timer: Timer, footprints: Footprints, route: Route, mountain: Mountain, flame: Flame, zap: Zap, medal: Award, trophy: Trophy }
 
 export function Logo({ onClick }: { onClick?: () => void }) {
-  return <Link className="logo" to="/" onClick={onClick} aria-label="Tempo, Hari Ini">
+  return <Link className="logo" to="/" onClick={onClick} aria-label="Tempo, Beranda">
     <img className="tempo-mark" src="/ikon-192.png" width="32" height="32" alt=""/><span>tempo</span>
   </Link>
 }
@@ -32,8 +34,12 @@ export function Logo({ onClick }: { onClick?: () => void }) {
 export function Shell({ data, theme, reduced, onTheme, children }: {
   data: AppData; theme: AppData['theme']; reduced: boolean; onTheme: () => void; children: ReactNode
 }) {
-  return <div className="app-shell">
-    <Sky dark={theme === 'dark'} />
+  const {pathname}=useLocation()
+  const page='/'+pathname.split('/')[1]
+  const you=personal.some(([url])=>page===url)
+  const active=you?'/progres':['/latihan','/program','/race'].includes(page)?'/':page
+  const title=tabs.find(t=>t.to===active)?.label??'Tempo'
+  return <div className="app-shell runner-ui" data-section={page.slice(1)||'beranda'}>
     <aside className="sidebar">
       <Logo />
       <div className="sidebar-content">
@@ -50,23 +56,27 @@ export function Shell({ data, theme, reduced, onTheme, children }: {
     <div className="workspace">
       <header className="topbar">
         <div className="topbar-desktop">Tempo <ChevronRight size={14} /> <strong>Ruang lari pribadi</strong></div>
-        <div className="topbar-mobile"><Logo /></div>
+        <div className="topbar-mobile"><strong>{title}</strong></div>
         <div className="topbar-tools">
           {data.demo && <Link to="/onboarding" className="demo-pill"><i /> <span>Mode demo</span><ArrowUpRight size={13} /></Link>}
           <motion.button {...(reduced ? {} : buttonMotion)} className="icon-button theme-button" onClick={onTheme} aria-label={theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang'}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</motion.button>
-          <Link to="/pengaturan" className="avatar" aria-label="Pengaturan profil">{data.profile.name.slice(0, 1).toUpperCase()}</Link>
+          <Link className="icon-button" aria-label="Pengaturan profil" to="/pengaturan"><Settings size={22}/></Link>
         </div>
       </header>
+      {you&&pathname===page&&<nav className="sub-tabs" aria-label="Anda">{personal.map(([url,name])=><NavLink to={url} key={url}>{name}</NavLink>)}</nav>}
       <main id="konten" className="main-content">{children}</main>
     </div>
     <nav aria-label="Navigasi bawah" className="bottom-nav">
-      {tabs.map(({ to, label, icon: Icon }) => <NavLink to={to} end={to === '/'} key={to} className="bottom-tab">
-        {({ isActive }) => <>
-          {isActive && <motion.span className="bottom-indicator" layoutId={reduced ? undefined : 'tab-aktif'} transition={navSpring} />}
-          <motion.span className="bottom-icon" key={String(isActive)} initial={isActive && !reduced ? { scale: 0.85 } : false} animate={{ scale: 1 }} transition={navSpring}><Icon size={21} strokeWidth={isActive ? 2.3 : 1.8} /></motion.span>
+      {tabs.map(({ to, label, icon: Icon }) => {
+        const isActive=to===active
+        return <Link key={to} to={to} aria-current={isActive?'page':undefined} className="bottom-tab">
+          {isActive && <motion.span className="bottom-indicator" layoutId={reduced ? undefined : 'tab-aktif'} transition={navSpring}/>}
+          <motion.span className="bottom-icon" key={String(isActive)} initial={isActive && !reduced ? {scale:.85}:false} animate={{scale:1}} transition={navSpring}>
+            <Icon size={24} strokeWidth={isActive ? 2.5 : 1.8}/>
+          </motion.span>
           <span>{label}</span>
-        </>}
-      </NavLink>)}
+        </Link>
+      })}
     </nav>
   </div>
 }

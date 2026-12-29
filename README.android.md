@@ -2,11 +2,21 @@
 
 APK Tempo memuat seluruh aplikasi di perangkat. Jadwal latihan, animasi kekuatan, pengaturan, dan grafik dapat dibuka tanpa jaringan. Paket menggunakan ID `id.tempo.halfmarathon` dengan Android minimum 8.0 (API 26), sehingga mencakup Android 14 dan yang lebih baru pada Galaxy S24 Ultra.
 
+## Navigasi 3.0.0-alpha.1
+
+- **Beranda** menampilkan 12 minggu terakhir. Ketuk ikon penanda untuk menyimpan sesi atau bagikan ringkasan jarak, waktu dan pace tanpa koordinat.
+- **Peta** memuat jejak, frekuensi dan rute. Cari nama atau tanggal ISO pada periode yang dipilih. Peta jalan tetap perlu diaktifkan sendiri.
+- **Rekam** membuka GPS di Android dan formulir catatan manual. Buka **Anda → Profil → Tambah sepatu** agar sepatu bisa dipilih saat merekam atau mengedit sesi.
+- **Grup** berisi tantangan bulanan pribadi, satu klub lokal dengan kode hasil, dan jadwal acara di perangkat. Tidak ada undangan otomatis.
+- **Anda** memuat progres, daftar aktivitas dan profil. Buka **Profil → Program latihan** untuk mencentang satu minggu. Gunakan roda gigi untuk mengakses pengaturan dan cadangan JSON.
+
+Versi ini dikembangkan di GitHub pada cabang `develop/v3.0.0`. Baca [roadmap](ROADMAP.md) sebelum mencoba versi pengembangan. Simpan salinan cadangan versi lama secara terpisah karena pembaca lama dapat mengabaikan data baru.
+
 ## Centang latihan di versi 1.6.0
 
-- Di **Hari Ini**, ketuk **Tandai selesai** atau pilih tanggal latihan yang sudah lewat pada kalender minggu ini.
+- Di **Beranda → Latihan hari ini**, ketuk **Tandai selesai** atau pilih tanggal latihan yang sudah lewat pada kalender minggu ini.
 - Di **Program**, buka satu minggu untuk mencentang lari dan latihan kekuatan per sesi. Gunakan **Centang minggu ini** untuk mengonfirmasi lari wajib dalam satu langkah. Jika minggu masih berjalan, **Centang sampai hari ini** hanya memasukkan lari yang sudah jatuh tempo.
-- Centang ikut menghitung progres, minggu beruntun dan pencapaian fase. Catat waktu, jarak dan tes 5 km lewat **Catat** untuk memperbarui statistik. Lomba memerlukan waktu finis. Latihan kekuatan opsional dicentang sendiri.
+- Centang ikut menghitung progres, minggu beruntun dan pencapaian fase. Catat waktu, jarak dan tes 5 km lewat **Rekam** untuk memperbarui statistik. Lomba memerlukan waktu finis. Latihan kekuatan opsional dicentang sendiri.
 - Untuk membatalkan, ketuk kotak yang dicentang atau gunakan **Batalkan centang mingguan**. Catatan lari yang sudah disimpan tetap ada.
 - Cadangan JSON lama tetap dapat dibuka. Gunakan versi 1.6.0 atau lebih baru untuk mempertahankan centang saat memulihkan cadangan baru.
 
@@ -74,7 +84,7 @@ Untuk rilis tag vX.Y.Z, gunakan artefak tempo-android-unsigned. Jika kuota habis
 
 ## Tempo Run 1.9.0
 
-Buka Catat → Pengaturan lari untuk memilih target, pengumuman setiap 500 m, 1 km atau 5 menit, virtual pacer serta interval lari dan jalan. Simpan pengaturan, lalu pilih Mulai GPS. Pengaturan ikut dicadangkan dalam JSON. Jurnal lama menggunakan nilai bawaan. Gunakan Jeda → Gunakan rekaman → Simpan lari untuk mengakhiri sesi.
+Buka Rekam → Pengaturan lari untuk memilih target, pengumuman setiap 500 m, 1 km atau 5 menit, virtual pacer serta interval lari dan jalan. Simpan pengaturan, lalu pilih Mulai GPS. Pengaturan ikut dicadangkan dalam JSON. Jurnal lama menggunakan nilai bawaan. Gunakan Jeda → Gunakan rekaman → Simpan lari untuk mengakhiri sesi.
 
 - Audio Coach memakai suara bahasa Indonesia lokal di Android jika tersedia. Tanpa paket suara, petunjuk singkat Ogg yang dibuat dengan eSpeak NG diputar dari APK. Gunakan Coba suara untuk memeriksa volume media. Pengumuman angka dinamis membutuhkan suara Indonesia lokal. Belokan kiri, kanan, dan putar balik diperkirakan dari kedekatan GPS dengan belokan di rute yang dipilih sebelum mulai.
 - Layanan GPS menangani jeda otomatis, audio, dan interval saat layar terkunci. Setelah kira-kira 10 detik diam dengan sinyal baik, waktu aktif berhenti. Diperlukan dua pembacaan yang menunjukkan gerakan menjauh untuk lanjut otomatis. Jeda manual selalu perlu tombol Lanjutkan. Waktu berjalan dan berlari termasuk dalam waktu aktif.
@@ -83,9 +93,9 @@ Buka Catat → Pengaturan lari untuk memilih target, pengumuman setiap 500 m, 1 
 
 ## Tempo Run 2.0.0
 
-- Buka **Hari Ini → Cek kesiapan**. Isi kualitas tidur, energi, dan kondisi tubuh. Tempo mempertimbangkan jawaban serta catatan lari tujuh hari terakhir.
-- Pelatih harian menyarankan tetap sesuai jadwal, berlatih ringan, atau beristirahat. Jika ditawarkan, pilih lari santai untuk mengurangi jarak sekitar 20% dan mengganti bagian cepat dengan lari-jalan. Sesi istirahat ditandai dilewati. Perubahan bisa dibatalkan dari Hari Ini sebelum sesi selesai.
-- **Catat → Simpan lari** menampilkan evaluasi pace, usaha, selisih dari jarak rencana jika ada, dan saran pemulihan. Buka catatan lama untuk meninjau kembali.
+- Buka **Beranda → Latihan hari ini → Cek kesiapan**. Isi kualitas tidur, energi, dan kondisi tubuh. Tempo mempertimbangkan jawaban serta catatan lari tujuh hari terakhir.
+- Pelatih harian menyarankan tetap sesuai jadwal, berlatih ringan, atau beristirahat. Jika ditawarkan, pilih lari santai untuk mengurangi jarak sekitar 20% dan mengganti bagian cepat dengan lari-jalan. Sesi istirahat ditandai dilewati. Perubahan bisa dibatalkan dari Beranda → Latihan hari ini sebelum sesi selesai.
+- **Rekam → Simpan lari** menampilkan evaluasi pace, usaha, selisih dari jarak rencana jika ada, dan saran pemulihan. Buka catatan lama untuk meninjau kembali.
 - Riwayat cek harian dan penyesuaian disimpan di perangkat dan ikut cadangan JSON. Cadangan 1.9.0 tetap dapat dibaca.
 
 Ekspor JSON sebelum memperbarui. Pasang APK di atas Tempo Run 1.9.0 tanpa mencopot aplikasi. Pengguna Tempo Uji dapat memindahkan data melalui ekspor dan impor JSON.
@@ -94,7 +104,7 @@ Saran memakai aturan lokal. Jika nyeri menetap atau memburuk, periksakan diri ke
 
 ## Tempo Run 2.1.0
 
-Buka **Hari Ini → Menuju lomba → Strategi lomba**. Atur target finis dan total jeda, lalu pilih pace merata atau 5 km awal lebih santai. Tempo menghitung waktu kumulatif di km 5, 10, 15, 20 dan finis, termasuk empat jeda. Cadangan waktu dihitung dari batas finis pada profil.
+Buka **Beranda → Latihan hari ini → Menuju lomba → Strategi lomba**. Atur target finis dan total jeda, lalu pilih pace merata atau 5 km awal lebih santai. Tempo menghitung waktu kumulatif di km 5, 10, 15, 20 dan finis, termasuk empat jeda. Cadangan waktu dihitung dari batas finis pada profil.
 
 Saat berhenti di tempat aman, gunakan **Cek waktu di lintasan**. Masukkan waktu sejak start, termasuk jeda. Tempo menampilkan selisih dan pace yang dibutuhkan untuk finis sebelum batas waktu. Periksa aturan tiap pos dari panitia.
 

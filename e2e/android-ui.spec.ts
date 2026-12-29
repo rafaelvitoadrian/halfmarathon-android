@@ -5,7 +5,7 @@ test('Android interface audit: main screens, themes, reflow and accessibility', 
   test.setTimeout(180000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const results: unknown[] = []
-  for (const path of ['/', '/peta', '/aktivitas', '/aktivitas/demo-11', '/program', '/catat', '/progres', '/pengaturan']) {
+  for (const path of ['/', '/latihan', '/peta', '/grup', '/profil', '/aktivitas', '/aktivitas/demo-11', '/program', '/catat', '/progres', '/pengaturan']) {
     await page.goto(path)
     await page.evaluate(() => { document.documentElement.dataset.platform = 'android' })
     for (const theme of ['light', 'dark']) {

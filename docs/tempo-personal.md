@@ -10,7 +10,7 @@ Cari sesi di **Aktivitas** melalui nama rute, catatan, atau tanggal dalam format
 
 Untuk membandingkan dua sesi, Tempo mencari jarak GPS setidaknya 300 m, selisih panjang maksimal 5%, serta titik awal dan akhir masing-masing dalam 70 m. Minimal 36 dari 41 sampel berurutan harus berada dalam 55 m dari pasangannya. Ini perkiraan, terutama untuk jalur yang sejajar. Tempo membandingkan pace rata-rata sesi dengan sesi tercepat lainnya yang cocok.
 
-Di ponsel, **Program** tersedia di halaman **Hari Ini**. Ketuk avatar untuk membuka **Pengaturan**.
+Di ponsel, **Program** tersedia di halaman **Beranda → Latihan hari ini**. Ketuk ikon roda gigi untuk membuka **Pengaturan**.
 
 ## Peta tanpa koneksi
 

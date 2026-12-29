@@ -7,10 +7,10 @@ import { decodeResult,encodeResult,mine,nickname,rankings,type Result } from '..
 
 type Board=NonNullable<AppData['board']>
 const format=(v:number)=>numberLabel(v/1000,2)+' km'
-export default function Leaderboard({data,today,onChange}:{
+export default function Leaderboard({data,today,onChange,expanded=false}:{expanded?:boolean;
   data:AppData;today:string;onChange:(d:AppData)=>Promise<boolean>
 }){
-  const [open,setOpen]=useState(false)
+  const [open,setOpen]=useState(expanded)
   return <section className="panel chart-card insights">
     <button className="insight-line standings-head" aria-expanded={open} onClick={()=>setOpen(!open)}>
       <span><Trophy size={20}/> Peringkat teman</span><span>{open?'Tutup':'Buka'}</span>

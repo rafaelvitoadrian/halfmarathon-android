@@ -1,7 +1,7 @@
 import Leaderboard from "../components/Leaderboard"
 import Insights from "../components/Insights"
-import { useMemo, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowDown, ArrowUp, ArrowUpRight, ChartNoAxesCombined, Flag, Gauge, LockKeyhole, Route, Trophy } from 'lucide-react'
 import { motion, useInView } from 'framer-motion'
@@ -18,6 +18,12 @@ export default function Progress({ onChange, data, weeks, today, reduced, previe
   onChange: (next: AppData) => Promise<boolean>
   data: AppData; weeks: Week[]; today: string; reduced: boolean; previewBadge: (title: string) => void
 }) {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash !== '#pencapaian') return
+    const frame = requestAnimationFrame(() => document.getElementById('pencapaian')?.scrollIntoView())
+    return () => cancelAnimationFrame(frame)
+  }, [hash])
   const barRef = useRef<HTMLDivElement>(null)
   const lineRef = useRef<HTMLDivElement>(null)
   const barVisible = useInView(barRef, { once: true, amount: 0.2 })
@@ -85,7 +91,7 @@ export default function Progress({ onChange, data, weeks, today, reduced, previe
       <span className="metric-icon"><Gauge size={20} /></span><div><h2>Tes ulang 5 km</h2><p>{tests[0] ? 'Tes terakhir ' + dateLabel(tests[0].date) + ' · ' + clock(tests[0].seconds) : 'Gunakan tes terjadwal untuk memperbarui zona pace dan prediksi finis.'}</p><small>Prediksi menggunakan rumus Riegel. Kondisi race dapat memengaruhi waktu finis.</small></div>
       <Link className="button secondary" to="/catat?tes=1">Catat tes <ArrowUpRight size={16} /></Link>
     </section>
-    <section className="page-stack compact"><SectionTitle title="Pencapaian" note={unlocked.size + ' dari ' + badges.length + ' lencana terbuka'} />
+    <section id="pencapaian" className="page-stack compact"><SectionTitle title="Pencapaian" note={unlocked.size + ' dari ' + badges.length + ' lencana terbuka'} />
       <div className="badge-grid">
         {badges.map(badge => {
           const Icon = achievementIcons[badge.icon as keyof typeof achievementIcons]

@@ -6,6 +6,7 @@ import { registerSW } from 'virtual:pwa-register'
 import { connectSystemTheme } from './components/Sky'
 import App from './App'
 import './sky.css'
+import './runner.css'
 import { android, attachAndroidBack, loadAndroidJournal } from './android'
 
 async function start() {

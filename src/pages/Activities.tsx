@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowLeft, ArrowUpRight, MapPinned, Search } from 'lucide-react'
 import { kindInfo, type AppData, type Run, type Week, type Session } from '../domain/model'
 import { addDays, clock, dateLabel, numberLabel } from '../domain/date'
@@ -210,7 +210,8 @@ function Analysis({
 export default function Activities({ data, today, weeks }: { weeks: Week[]; data: AppData; today: string }) {
   const { id } = useParams()
   const [text, setText] = useState('')
-  const [filter, change] = useState('all')
+  const [search]=useSearchParams()
+  const [filter, change] = useState(search.get('filter')==='saved'?'saved':'all')
   const [limit, more] = useState(8)
   const query = useDeferredValue(text).trim().toLocaleLowerCase('id')
   const runs = useMemo(() => displayRuns(data.runs, data.demo), [data.runs, data.demo])
@@ -224,7 +225,7 @@ export default function Activities({ data, today, weeks }: { weeks: Week[]; data
         .filter(
           (r) =>
             (filter === 'all' ||
-              (filter === 'gps' && r.track) ||
+              (filter === 'gps' && r.track) || (filter==='saved' && r.favorite) ||
               (filter === 'health' && r.healthSource) ||
               (filter === 'month' && r.date >= addDays(today, -29) && r.date <= today)) &&
             (!query ||
@@ -286,6 +287,7 @@ export default function Activities({ data, today, weeks }: { weeks: Week[]; data
           >
             <option value="all">Semua waktu</option>
             <option value="month">30 hari terakhir</option>
+            <option value="saved">Tersimpan</option>
             <option value="gps">Dengan GPS</option>
             <option value="health">Health Connect</option>
           </select>

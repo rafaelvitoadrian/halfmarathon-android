@@ -39,6 +39,7 @@ function LogForm({ item, resetHealth, data, weeks, today, onChange, onSave, edit
   const [date, setDate] = useState(edit?.date ?? item?.date ?? today)
   const [distance, setDistance] = useState(String(edit?.km ?? (item?healthKm(item):undefined) ?? (initialTest ? 5 : selected?.km || '')))
   const [time, setTime] = useState(edit ? clock(edit.seconds) : item ? clock(item.seconds,true) : '')
+  const [shoeId,setShoeId]=useState(edit?.shoeId??'')
   const [track, setTrack] = useState(edit?.track)
   const [segment, setSegment] = useState(edit?.segment)
   const [routeName, setRouteName] = useState(edit?.routeName ?? '')
@@ -100,7 +101,7 @@ function LogForm({ item, resetHealth, data, weeks, today, onChange, onSave, edit
     const id = edit?.id ?? (item ? healthId(item) : draftId.current ?? crypto.randomUUID())
     if(item && data.runs.some(r=>r.id===id)){setSaving(false);setMessage('Sesi ini sudah diimpor.');return}
     draftId.current = id
-    const run = { id, healthSource:item?.source??edit?.healthSource, track, segment, routeName: track ? routeName.trim() : undefined, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
+    const run = { id, shoeId:shoeId||undefined, favorite:edit?.favorite, healthSource:item?.source??edit?.healthSource, track, segment, routeName: track ? routeName.trim() : undefined, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
     // Let the pending label paint before recalculating milestones and writing the journal.
     await new Promise<void>(resolve => {
       const timeout = window.setTimeout(resolve, 80)
@@ -150,8 +151,12 @@ function LogForm({ item, resetHealth, data, weeks, today, onChange, onSave, edit
         }
       }} />}
     <div className="log-layout">
-      <form className="panel form-panel" onSubmit={submit} onChange={() => setSaved(false)}>
+      <form id="manual-run" className="panel form-panel" onSubmit={submit} onChange={() => setSaved(false)}>
         <SectionTitle title="Detail sesi" note={session ? kindInfo[session.kind] + ' · ' + dateLabel(session.date) : 'Pilih jadwal atau catat lari mandiri.'} />
+        {data.shoes?.length ? <label className="field">Sepatu lari<select value={shoeId} onChange={e=>setShoeId(e.target.value)}>
+          <option value="">Tanpa sepatu tercatat</option>
+          {data.shoes.filter(s=>!s.retired||s.id===edit?.shoeId).map(s=><option value={s.id} key={s.id}>{s.name}</option>)}
+        </select></label>:null}
         {track && <>
           <label className="field">Nama rute<input maxLength={60} value={routeName} onChange={e=>setRouteName(e.target.value)} placeholder="Contoh: Taman kota" /></label>
           <RouteView track={track} segment={segment} runs={data.runs} setSegment={s=>{setSegment(s);setSaved(false)}} />
