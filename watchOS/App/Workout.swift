@@ -106,7 +106,7 @@ final class Workout: NSObject, ObservableObject {
             if merged != self.journal { self.journal = merged; self.save() }
         }
         #if DEBUG && targetEnvironment(simulator)
-        if ProcessInfo.processInfo.arguments.contains("--pair-qa") {
+        if ProcessInfo.processInfo.arguments.contains("--pair-qa"), journal.runs.isEmpty {
             journal.record(Run(started:Date(),metres:4321,seconds:2300,totalSeconds:2345,bpm:135,indoor:false))
             save()
         }

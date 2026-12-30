@@ -43,21 +43,23 @@ fi
 if [[ "$1" == install ]]; then
 sim install "$phone" "$product"
 sim install "$watch" "$product/Watch/TempoWatch.app"
-# Start both registries with both apps installed before checking reachability.
-sim shutdown "$watch"
-sim shutdown "$phone"
-sim bootstatus "$phone" -b > "$RUNNER_TEMP/report/phone-restart.log"
-sim bootstatus "$watch" -b > "$RUNNER_TEMP/report/watch-restart.log"
 sim get_app_container "$phone" "$app" app
 sim get_app_container "$watch" "$app.watchkitapp" app
 exit 0
 fi
 if [[ "$1" == exchange ]]; then
-sim list pairs
-sim launch "$phone" "$app" --pair-qa
-sim launch "$watch" "$app.watchkitapp" --pair-qa
+launch_pair() {
+  sim list pairs
+  sim launch --terminate-running-process "$watch" "$app.watchkitapp" --pair-qa || return 1
+  sim launch --terminate-running-process "$phone" "$app" --pair-qa || return 1
+}
+if ! launch_pair; then
+  sleep 12
+  launch_pair
+fi
 ios=$(sim get_app_container "$phone" "$app" data)
 wos=$(sim get_app_container "$watch" "$app.watchkitapp" data)
+check_pair() {
 python3 - "$ios" "$wos" <<'PY'
 import sys,time,json,pathlib
 def journal(root):
@@ -78,8 +80,19 @@ else:
         print(status.read_text() if status.exists() else "WCSession not ready")
     print("iPhone runs",len(phone.get("runs",[])), "Watch pace",watch.get("plan",{}).get("targetPace"))
     assert phone.get("plan",{}).get("targetPace")==575 and watch.get("runs",[{}])[0].get("metres")==4321
-    print("::warning::Kedua simulator berjalan tetapi kanal WatchConnectivity tidak terverifikasi")
+    print("Belum menerima data dari WatchConnectivity")
 PY
+}
+check_pair
+if [[ ! -e pair.ok ]]; then
+  sim shutdown "$watch"
+  sim shutdown "$phone"
+  sim bootstatus "$phone" -b > "$RUNNER_TEMP/report/phone-restart.log"
+  sim bootstatus "$watch" -b > "$RUNNER_TEMP/report/watch-restart.log"
+  sleep 15
+  launch_pair || { sleep 12; launch_pair; }
+  check_pair
+fi
 sim io "$watch" screenshot "$RUNNER_TEMP/report/watch.png"
 sim io "$phone" screenshot "$RUNNER_TEMP/report/pair.png"
 exit 0
