@@ -12,7 +12,7 @@ pick() {
 import json,sys
 kind,preferred=sys.argv[1:]
 runtimes=json.load(sys.stdin)["devices"]
-for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswith("-26-2"),item[0]),reverse=True):
+for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswith(("-18-5","-11-5")),item[0]),reverse=True):
     if "."+kind+"-" not in runtime or not devices: continue
     pool=[d for d in devices if ("iPhone" if kind=="iOS" else "Apple Watch") in d["name"]]
     if not pool: continue
@@ -26,8 +26,8 @@ app=id.tempo.halfmarathon
 product="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Tempo.app"
 mkdir -p "$RUNNER_TEMP/report"
 if [[ "$1" == boot ]]; then
-  phone=$(pick iOS "iPhone 17 Pro")
-  watch=$(pick watchOS "46mm")
+  phone=$(pick iOS "iPhone SE")
+  watch=$(pick watchOS "40mm")
   sim pair "$watch" "$phone"
   sim list pairs
   echo "phone=$phone" >> "$GITHUB_ENV"

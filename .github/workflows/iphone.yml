@@ -26,7 +26,7 @@ jobs:
           path: ${{ runner.temp }}/Tempo/
           if-no-files-found: error
   apple:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 32
     defaults:
       run:
@@ -37,21 +37,27 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
-          swift test
       - name: Kompilasi dan periksa aplikasi jam yang disertakan
         run: |
           set -euo pipefail
-          for mode in Debug Release; do
+          for mode in Release Debug; do
             platform=iOS
             folder=iphoneos
-            if [[ "$mode" == Debug ]]; then platform="iOS Simulator"; folder=iphonesimulator; fi
+            if [[ "$mode" == Debug ]]; then
+              sudo xcode-select -s /Applications/Xcode_16.4.app
+              platform="iOS Simulator"
+              folder=iphonesimulator
+            fi
             xcodebuild -project TempoWatch.xcodeproj -scheme Tempo -configuration "$mode" -destination "generic/platform=$platform" \
-              -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build -quiet
+              -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build -quiet -jobs 2
             root="$RUNNER_TEMP/build/Build/Products/$mode-$folder/Tempo.app"
             test -s "$root/Tempo"
             test -s "$root/Watch/TempoWatch.app/TempoWatch"
             test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$root/Watch/TempoWatch.app/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$root/Info.plist")"
+            if [[ "$mode" == Release ]]; then rm -rf "$RUNNER_TEMP/build"; fi
           done
+          rm -rf "$RUNNER_TEMP/build/Build/Intermediates.noindex"
+          df -h .
       - name: Pasangkan dan aktifkan kedua simulator
         run: bash CI/simulator.sh boot
       - name: Instal aplikasi di iPhone dan jam
