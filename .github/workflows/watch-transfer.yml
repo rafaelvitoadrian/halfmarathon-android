@@ -1,0 +1,42 @@
+name: Transfer Apple Watch ke Tempo
+on:
+  push:
+    branches: [feature/apple-watch, main]
+    paths:
+      - 'watchOS/**'
+      - 'src/domain/**'
+      - 'package-lock.json'
+      - '.github/workflows/watch-transfer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Periksa impor tanpa jaringan dan duplikasi
+        run: |
+          CHROMIUM="$(command -v google-chrome)" npx tsx watchOS/transfer.test.ts
+          npm test
+      - name: Periksa isi paket transfer dan proyek Xcode
+        run: |
+          set -euo pipefail
+          folder="$RUNNER_TEMP/Tempo-Watch"
+          mkdir -p "$folder"
+          git archive HEAD:watchOS | tar -x -C "$folder"
+          test -s "$folder/TempoWatch.xcodeproj/project.pbxproj"
+          test -s "$folder/Pindah-ke-Tempo.html"
+          diff -r watchOS "$folder"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Tempo-Watch-sumber-dan-transfer
+          path: ${{ runner.temp }}/Tempo-Watch/
+          include-hidden-files: true
+          if-no-files-found: error
