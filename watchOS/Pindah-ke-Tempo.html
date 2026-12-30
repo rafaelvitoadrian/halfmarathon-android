@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Tempo · Salin hasil Apple Watch</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:28px 20px 56px;max-width:490px;background:#161513;color:#faf7f4;font:16px/1.45 system-ui,sans-serif;color-scheme:dark}
+header{color:#ff793e;font-weight:800;font-style:italic;font-size:22px}h1{font-size:28px;line-height:1.15;margin:.6em 0}
+p,small{color:#cdc9c6}label,output{display:block;margin:20px 0 6px;font-weight:600}input,button{font:inherit}
+input:not([type=checkbox]),button{width:100%;padding:12px;border-radius:14px;border:1px solid #57534f;background:#242321}
+input[type=checkbox]{width:21px;height:21px;vertical-align:middle;accent-color:#ff793e}button{font-weight:700;color:#171410;background:#ff793e;margin-top:16px;cursor:pointer;border:none}
+button:disabled{opacity:.5;cursor:default}output{color:#ff9b6b}small{display:block;margin-top:6px}
+</style>
+<header>Tempo</header>
+<h1>Salin hasil Apple Watch</h1>
+<p>Ekspor JSON terbaru dari Pengaturan Tempo Android. Halaman ini bekerja di perangkatmu dan membuat salinan baru.</p>
+<label for="file">Cadangan Tempo Android</label>
+<input id="file" type="file" accept=".json,application/json">
+<label for="code">Kode dari Hasil lari</label>
+<input id="code" autocomplete="off" maxlength="45" inputmode="text" placeholder="20261214 0700 5000 2700 0">
+<small>Pisahkan lima angka dengan spasi atau tanda hubung.</small>
+<label for="rpe">Tingkat usaha (opsional)</label>
+<input id="rpe" type="number" min="1" max="10" placeholder="1 sampai 10">
+<label><input id="pain" type="checkbox"> Ada nyeri saat berlari</label>
+<label><input id="nonstop" type="checkbox"> Lari nonstop</label>
+<output aria-live="polite" id="status">Pilih cadangan dan masukkan kode.</output>
+<button id="save" disabled>Unduh salinan JSON</button>
+<p>Periksa hasil lalu impor salinan di Pengaturan Tempo. Simpan berkas asli untuk berjaga-jaga. Impor akan mengganti data di aplikasi.</p>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const limit = 48000000
+let source = null
+let sequence = 0
+const report = text => { el('status').textContent = text }
+function readRun() {
+  const match = el('code').value.trim().match(/^(20\d\d)(\d\d)(\d\d)[ -]+([01]\d|2[0-3])([0-5]\d)[ -]+(\d{1,6})[ -]+(\d{1,5})[ -]+([01])$/)
+  if (!match) throw Error('Periksa kembali kelima angka pada kode.')
+  const [,y,m,d,hh,mm,metres,secs,mode] = match
+  const date = [y,m,d].join('-')
+  const time = hh+':'+mm
+  const day = new Date(+y,+m-1,+d)
+  if (day.getMonth()!==+m-1 || day.getDate()!==+d || day>Date.now()) throw Error('Tanggal lari tidak valid.')
+  const km = +metres/1000
+  const seconds = +secs
+  if (km<0.01 || km>150 || seconds<1 || seconds>86400) throw Error('Jarak atau durasi di luar rentang Tempo.')
+  const id = 'aw-'+date+'-'+hh+mm
+  if (source.runs.some(r => r.id===id || (r.date===date && (!r.time || r.time===time) && Math.abs(r.km-km)<0.005 && r.seconds===seconds))) {
+    throw Error('Hasil ini sudah ada di cadangan.')
+  }
+  if (!el('rpe').validity.valid) throw Error('Masukkan angka bulat antara 1 dan 10.')
+  const rpe = el('rpe').value ? Number(el('rpe').value) : undefined
+  return { id, date, time, km, seconds, rpe, sport: +mode ? 'Lari treadmill' : 'Lari jalan raya',
+    pain: el('pain').checked, nonstop: el('nonstop').checked, retest:false, notes:'Apple Watch' }
+}
+function preview() {
+  el('save').disabled = true
+  if (!source) return
+  try {
+    const r = readRun()
+    const pace = Math.round(r.seconds/r.km)
+    report([r.date,r.time,r.sport,r.km.toLocaleString('id-ID')+' km',Math.floor(pace/60)+':'+String(pace%60).padStart(2,'0')+' menit/km'].join(' · '))
+    el('save').disabled = false
+  } catch (e) { report(e.message) }
+}
+el('file').onchange = async () => {
+  const ticket = ++sequence
+  source = null
+  el('save').disabled = true
+  const file = el('file').files[0]
+  if (!file) return report('Pilih cadangan JSON.')
+  if (file.size>limit) return report('Cadangan melebihi 48 MB.')
+  report('Membaca cadangan…')
+  try {
+    const data = JSON.parse((await file.text()).replace(/^\uFEFF/,''))
+    if (ticket!==sequence) return
+    if (data?.version!==1 || !data.profile?.name || !Array.isArray(data.tests) || !Array.isArray(data.skipped) ||
+        typeof data.demo!=='boolean' || !Array.isArray(data.runs) || data.runs.some(r=>!r?.id)) throw Error()
+    if (data.runs.length>=5000) return report('Batas 5.000 aktivitas sudah tercapai.')
+    source = data
+    preview()
+  } catch { if (ticket===sequence) report('Pilih JSON yang diekspor dari Tempo Android.') }
+}
+for (const key of ['code','rpe','pain','nonstop']) el(key).oninput = preview
+el('save').onclick = () => {
+  if (!source) return
+  try {
+    const run = readRun()
+    const blob = new Blob([JSON.stringify({...source, runs:[run,...source.runs]})],{type:'application/json'})
+    if (blob.size>limit) return report('Salinan melebihi batas impor 48 MB.')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = 'Tempo-Watch-'+run.id.slice(3)+'.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+    report('Impor '+link.download+' di Pengaturan Tempo. Untuk lari berikutnya, gunakan salinan terbaru.')
+  } catch (e) { report(e.message) }
+}
+</script>
+</html>

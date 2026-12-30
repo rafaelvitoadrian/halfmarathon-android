@@ -15,7 +15,7 @@ jobs:
       run:
         working-directory: watchOS
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Uji logika latihan
         run: |
           xcodebuild -version
@@ -25,9 +25,10 @@ jobs:
           set -eo pipefail
           for sdk in watchos watchsimulator; do
             config=Release
-            if [[ "$sdk" == watchsimulator ]]; then config=Debug; fi
+            platform=watchOS
+            if [[ "$sdk" == watchsimulator ]]; then config=Debug; platform="watchOS Simulator"; fi
             xcodebuild -project TempoWatch.xcodeproj -scheme TempoWatch -configuration "$config" -sdk "$sdk" \
-              -derivedDataPath "$RUNNER_TEMP/Tempo" CODE_SIGNING_ALLOWED=NO build -quiet
+              -destination "generic/platform=$platform" -derivedDataPath "$RUNNER_TEMP/Tempo" CODE_SIGNING_ALLOWED=NO build -quiet
           done
       - name: Uji siklus lari dengan data simulasi
         run: |
@@ -41,24 +42,34 @@ jobs:
           app=id.tempo.halfmarathon.watch
           xcrun simctl install "$id" "$RUNNER_TEMP/Tempo/Build/Products/Debug-watchsimulator/TempoWatch.app"
           xcrun simctl launch "$id" "$app" --tempo-test
-          sleep 3
-          xcrun simctl io "$id" screenshot "$RUNNER_TEMP/01-home.png"
-          sleep 4
-          xcrun simctl io "$id" screenshot "$RUNNER_TEMP/02-live.png"
-          sleep 3
-          xcrun simctl io "$id" screenshot "$RUNNER_TEMP/03-pause.png"
-          sleep 5
-          xcrun simctl io "$id" screenshot "$RUNNER_TEMP/04-detail.png"
           root=$(xcrun simctl get_app_container "$id" "$app" data)
+          for stage in home live pacer pause controls detail; do
+            marker="$root/Library/Application Support/$stage"
+            for attempt in {1..30}; do
+              [[ ! -f "$marker" ]] || break
+              sleep 1
+            done
+            test -f "$marker"
+            sleep 2
+            xcrun simctl io "$id" screenshot "$RUNNER_TEMP/$stage.png"
+            rm "$marker"
+          done
           python3 - "$root/Library/Application Support/test.json" <<'PY'
           import json,sys
           runs=json.load(open(sys.argv[1]))["runs"]
-          assert len(runs)==1 and runs[0]["metres"]==3150 and 1650<=runs[0]["seconds"]<=1665
+          assert len(runs)==1 and runs[0]["metres"]==3150 and 1650<=runs[0]["seconds"]<=1720
+          assert runs[0]["totalSeconds"] > runs[0]["seconds"]
           assert not runs[0]["inHealth"] and not runs[0]["withRoute"]
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: Tempo-Watch-simulator
           path: ${{ runner.temp }}/*.png
           if-no-files-found: warn
+      - name: Paket sumber Xcode
+        run: git archive --format=zip --output="$RUNNER_TEMP/Tempo-Watch.zip" HEAD:watchOS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Tempo-Watch-Xcode
+          path: ${{ runner.temp }}/Tempo-Watch.zip

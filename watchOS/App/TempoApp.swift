@@ -7,7 +7,7 @@ struct TempoWatchApp: App {
     @StateObject private var workout = Workout()
     var body: some Scene {
         WindowGroup {
-            Group {
+            ZStack {
                 switch workout.stage {
                 case .ready: Home(workout: workout)
                 case .starting: ProgressView("Menyiapkan sensor…")
@@ -23,15 +23,7 @@ struct TempoWatchApp: App {
                 Button("Tutup") { workout.problem = nil }
             } message: { Text(workout.problem ?? "") }
             #if DEBUG && targetEnvironment(simulator)
-            .task {
-                guard ProcessInfo.processInfo.arguments.contains("--tempo-test") else { return }
-                try? await Task.sleep(for: .seconds(4))
-                workout.begin()
-                try? await Task.sleep(for: .seconds(5))
-                workout.toggle()
-                try? await Task.sleep(for: .seconds(3))
-                workout.end()
-            }
+            .task { await workout.runFixture() }
             #endif
         }
     }
@@ -115,7 +107,6 @@ private struct Metric: View {
 
 private struct Live: View {
     @ObservedObject var workout: Workout
-    @State private var page = 1
     @State private var confirming = false
     private var paused: Bool { workout.stage == .paused }
     private var progress: Double {
@@ -123,7 +114,7 @@ private struct Live: View {
         return target > 0 ? min(1, workout.distance/target) : workout.distance.truncatingRemainder(dividingBy: 1000)/1000
     }
     var body: some View {
-        TabView(selection: $page) {
+        TabView(selection: $workout.livePage) {
             VStack {
                 Button(action: workout.toggle) {
                     Label(paused ? "Lanjutkan" : "Jeda", systemImage: paused ? "play.fill" : "pause.fill")
@@ -132,17 +123,24 @@ private struct Live: View {
             }.disabled(workout.changing).tag(0)
 
             VStack(spacing: 4) {
-                Text(paused ? "Dijeda" : workout.cue ?? Display.time(Double(workout.active)))
+                HStack(spacing: 5) {
+                    if paused { Image(systemName: "pause.fill").accessibilityLabel("Dijeda") }
+                    Text(Display.time(Double(workout.active))).font(.title3.monospacedDigit())
+                }
                     .foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.6).bold()
                 Text("\(Display.km(workout.distance)) km")
                     .font(.system(size: 34, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.65)
-                ProgressView(value: progress).tint(accent).padding(.horizontal, 7)
+                if let cue = workout.cue, !paused {
+                    Text(cue).font(.caption2).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(accent)
+                } else {
+                    ProgressView(value: progress).tint(accent).padding(.horizontal, 7)
+                }
                 HStack {
                     Text("\(Display.pace(Double(workout.active),workout.distance)) /km")
                     Spacer()
                     Image(systemName: "heart.fill").foregroundStyle(.pink)
                     Text(workout.pulse.map(String.init) ?? "–")
-                }.font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
+                }.font(.footnote).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 8)
                 Button(action: workout.toggle) {
                     Label(paused ? "Lanjutkan" : "Jeda", systemImage: paused ? "play.fill" : "pause.fill")
                 }.disabled(workout.changing).controlSize(.small)
@@ -153,6 +151,7 @@ private struct Live: View {
                     if let phase = workout.plan.phase(workout.active) {
                         Text("\(phase.run ? "Lari" : "Jalan") · \(Display.time(Double(phase.left)))").bold().foregroundStyle(accent)
                     }
+                    Text("Pembanding pace").font(.footnote).bold().foregroundStyle(accent)
                     Metric("Target /km", Display.time(Double(workout.plan.targetPace)))
                     Metric("Total", Display.time(workout.wall))
                     if let stats = workout.plan.comparison(distance: workout.distance, active: Double(workout.active), wall: workout.wall) {
@@ -161,7 +160,7 @@ private struct Live: View {
                         if let margin = stats.margin { Metric(margin >= 0 ? "Sisa batas" : "Lewat batas", Display.time(abs(margin))) }
                     } else { Text("Perbandingan muncul setelah 50 m.").font(.footnote) }
                     if !workout.routeStatus.isEmpty { Text(workout.routeStatus).font(.footnote) }
-                }.padding(.bottom, 16)
+                }.padding(.horizontal, 5).padding(.bottom, 16)
             }.tag(2)
         }
         .tabViewStyle(.page)
@@ -209,8 +208,11 @@ private struct Detail: View {
                 if let code = run.code {
                     Divider()
                     Text("Kode Tempo Android").font(.footnote)
-                    Text(code.replacingOccurrences(of: "-", with: " ")).font(.system(.body, design: .monospaced))
-                        .multilineTextAlignment(.center)
+                    let parts = code.split(separator: "-")
+                    VStack(spacing: 2) {
+                        Text(parts.prefix(2).joined(separator: " "))
+                        Text(parts.dropFirst(2).joined(separator: " "))
+                    }.font(.system(.footnote, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.65)
                     ShareLink(item: run.summary + "\n" + code) { Label("Bagikan", systemImage: "square.and.arrow.up") }
                 }
             }

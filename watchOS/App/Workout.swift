@@ -15,6 +15,7 @@ final class Workout: NSObject, ObservableObject {
     @Published private(set) var cue: String?
     @Published private(set) var changing = false
     @Published private(set) var routeStatus = ""
+    @Published var livePage = 1
     @Published var result: Run?
     @Published var problem: String?
 
@@ -25,6 +26,7 @@ final class Workout: NSObject, ObservableObject {
     private var builder: HKLiveWorkoutBuilder?
     private var start = Date()
     private var tracker = CueTracker()
+    private var routeStart = Date()
     private var cueUntil = Date.distantPast
     private var canWrite = true
     private let path: URL
@@ -37,6 +39,27 @@ final class Workout: NSObject, ObservableObject {
 
     #if DEBUG && targetEnvironment(simulator)
     private let fixture = ProcessInfo.processInfo.arguments.contains("--tempo-test")
+
+    // The simulator takes a screenshot, then acknowledges each stage in its own sandbox.
+    @MainActor func runFixture() async {
+        guard fixture else { return }
+        let folder = path.deletingLastPathComponent()
+        for step in ["home", "live", "pacer", "pause", "controls", "detail"] {
+            switch step {
+            case "live": begin()
+            case "pacer": livePage = 2
+            case "pause": livePage = 1; toggle()
+            case "controls": livePage = 0
+            case "detail": end()
+            default: break
+            }
+            let marker = folder.appendingPathComponent(step)
+            try? Data().write(to: marker)
+            while FileManager.default.fileExists(atPath: marker.path) {
+                do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+            }
+        }
+    }
     #endif
 
     override init() {
@@ -77,6 +100,7 @@ final class Workout: NSObject, ObservableObject {
 
     func begin() {
         guard stage == .ready else { return }
+        livePage = 1
         result = nil
         distance = 0
         wall = 0
@@ -91,6 +115,7 @@ final class Workout: NSObject, ObservableObject {
         if fixture {
             start = Date().addingTimeInterval(-1650)
             distance = 3150
+            tracker.lastKM = 3
             pulse = 142
             stage = .running
             tick()
@@ -162,6 +187,7 @@ final class Workout: NSObject, ObservableObject {
         switch location.authorizationStatus {
         case .notDetermined: location.requestWhenInUseAuthorization()
         case .authorizedAlways, .authorizedWhenInUse:
+            routeStart = Date()
             routeStatus = "Mencari GPS"
             location.startUpdatingLocation()
         default: routeStatus = "Izin lokasi nonaktif"
@@ -206,7 +232,7 @@ final class Workout: NSObject, ObservableObject {
         stage = .saving
         location.stopUpdatingLocation()
         #if DEBUG && targetEnvironment(simulator)
-        if fixture { complete(snapshot()); return }
+        if fixture { wall = Date().timeIntervalSince(start); complete(snapshot()); return }
         #endif
         session?.end()
     }
@@ -330,7 +356,7 @@ extension Workout: CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard wantsRoute, stage == .running else { return }
         for fix in locations where fix.horizontalAccuracy >= 0 && fix.horizontalAccuracy <= 30 &&
-            fix.timestamp >= start && abs(fix.timestamp.timeIntervalSinceNow) < 15 {
+            fix.timestamp >= routeStart && abs(fix.timestamp.timeIntervalSinceNow) < 15 {
             if let last = fixes.last, fix.timestamp <= last.timestamp || fix.distance(from: last) < 5 { continue }
             fixes.append(fix)
             routeStatus = "GPS aktif"
