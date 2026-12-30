@@ -36,7 +36,7 @@ export function CoachSettings({config,busy,save,sample}:{config:Coach;busy:boole
       <label className="coach-toggle"><input name="pause" type="checkbox" defaultChecked={config.autoPause}/>Jeda dan lanjut otomatis</label>
       <label className="coach-toggle"><input name="pacer" type="checkbox" defaultChecked={config.pacer}/>Virtual pacer</label>
       <div className="coach-pair">
-        <label className="field">Target (km)<input name="goal" type="number" min="0.1" max="150" step="0.01" inputMode="decimal" defaultValue={config.goal/1000} required/></label>
+        <label className="field">Target (km)<input name="goal" type="number" min="0.1" max="150" step="0.001" inputMode="decimal" defaultValue={config.goal/1000} required/></label>
         <label className="field">Pace (menit/km)<input name="pace" required defaultValue={clock(config.pace)} pattern="[0-9]{1,2}:[0-5][0-9]" placeholder="09:00"/></label>
       </div>
       <label className="coach-toggle"><input type="checkbox" checked={interval} onChange={e=>toggle(e.target.checked)}/>Interval lari dan jalan</label>

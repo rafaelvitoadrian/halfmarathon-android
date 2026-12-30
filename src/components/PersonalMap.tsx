@@ -2,7 +2,8 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { Crosshair, Layers3 } from 'lucide-react'
-import { legs, visits } from '../domain/atlas'
+import {density} from '../domain/density'
+import { legs } from '../domain/atlas'
 import { coordinate } from '../domain/navigation'
 import { drawOffline } from './MapLayer'
 import type { Area } from '../domain/offline'
@@ -32,6 +33,23 @@ export default function PersonalMap({
   const [street, show] = useState(false)
   const [failed, fail] = useState(false)
   const [zoom, setZoom] = useState(14)
+  const [summary,render]=useState<{input:Point[][];result:ReturnType<typeof density>}>()
+  const result=summary?.input===tracks?summary.result:undefined
+  useEffect(()=>{
+    if(!heat)return
+    let active=true
+    const fallback=()=>{if(active)render({input:tracks,result:density(tracks)})}
+    const count=tracks.reduce((sum,track)=>sum+track.length,0)
+    if(count<10000||typeof Worker==='undefined'){fallback();return}
+    let worker:Worker|undefined
+    try{
+      worker=new Worker(new URL('../domain/density.worker.ts',import.meta.url),{type:'module'})
+      worker.onmessage=event=>{if(active)render({input:tracks,result:event.data});worker?.terminate()}
+      worker.onerror=fallback
+      worker.postMessage(tracks)
+    }catch{fallback()}
+    return ()=>{active=false;worker?.terminate()}
+  },[heat,tracks])
   const last = live ?? tracks[0]?.[index ?? -1]
   function fit() {
     const combined = L.latLngBounds([])
@@ -82,15 +100,10 @@ export default function PersonalMap({
     const offline = !street && areas?.length ? drawOffline(view, areas, group) : undefined
     if (!tracks.length && offline) box.extend(offline.box)
     // Bound drawing work for long histories, without changing the recorded points.
-    let grid = 5
-    let cells = heat ? visits(tracks, grid, 4000) : []
-    while (cells.length > 4000) {
-      grid *= 2
-      cells = visits(tracks, grid, 4000)
-    }
+    const {cells,grid}=heat&&result?result:{cells:[],grid:5}
     let peak = 1
     for (const cell of cells) peak = Math.max(peak, cell.count)
-    for (const track of tracks) {
+    for (const track of heat?tracks.slice(0,30):tracks) {
       const stride = tracks.length > 1 ? Math.ceil(track.length / 1500) : 1
       const paths = legs(track).map((g) =>
         (stride === 1 ? g : g.filter((_, i) => i % stride === 0 || i === g.length - 1)).map(coordinate),
@@ -110,6 +123,7 @@ export default function PersonalMap({
       const bands = Array.from({ length: 8 }, () => [] as L.LatLngTuple[][][])
       const half = grid / 200000
       for (const { lat, lng, count } of cells) {
+        box.extend([lat,lng])
         const level = Math.ceil((8 * count) / peak) - 1
         bands[level].push([
           [
@@ -152,7 +166,7 @@ export default function PersonalMap({
       offline?.clear()
       group.remove()
     }
-  }, [tracks, heat, areas, street])
+  }, [tracks, heat, areas, street,result])
   // Keep the base route and offline tiles mounted while the GPS trace grows.
   useEffect(() => {
     if (!trail?.length) return
@@ -208,6 +222,8 @@ export default function PersonalMap({
           <div className="map-credit">Jejak lokal · z{zoom}</div>
         )}
       </div>
+      {heat&&!result&&<div className="skeleton" role="status">Menghitung frekuensi…</div>}
+      {heat&&result&&<small>{tracks.length} sesi · Paling sering dilewati {result.cells.reduce((v,c)=>Math.max(v,c.count),0)} kali per area.</small>}
       {!localOnly && (
         <div className="atlas-caption">
           <button className="text-link" aria-pressed={street} onClick={() => show(!street)}>

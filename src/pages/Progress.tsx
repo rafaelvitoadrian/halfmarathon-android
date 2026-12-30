@@ -1,5 +1,5 @@
 import {Segments} from '../components/Segments'
-import {Trends} from '../components/Performance'
+import {Trends} from '../components/Trends'
 import Leaderboard from "../components/Leaderboard"
 import Insights from "../components/Insights"
 import { useEffect, useMemo, useRef } from 'react'

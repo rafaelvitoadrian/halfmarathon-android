@@ -1,4 +1,4 @@
-import type { Point, Run } from './model'
+import type { Point, Run, AppData } from './model'
 import { apart } from './routes'
 import { bends } from './navigation'
 
@@ -113,10 +113,11 @@ export function parseGpx(xml: string) {
   return { points, cues }
 }
 
-export function gpxText(track: Point[], radius: number) {
+export function gpxText(track: Point[], radius: number,zone?:AppData['privateArea']) {
   const groups: Point[][] = []
   let active: Point[] | undefined
   for (const p of track) {
+    if(zone&&apart([zone.lat,zone.lng,0,0,0],p)<zone.metres){active=undefined;continue}
     if (radius && (apart(track[0], p) < radius || apart(track.at(-1)!, p) < radius)) {
       active = undefined
       continue

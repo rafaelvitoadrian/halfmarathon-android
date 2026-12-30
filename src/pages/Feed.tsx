@@ -20,7 +20,7 @@ import { sessionFor } from '../domain/state'
 const MiniRoute = memo(function MiniRoute({ track }: { track: NonNullable<Run['track']> }) {
   return (
     <div className="feed-map">
-      <Trace track={track} />
+      <Trace track={track.length>600?track.filter((_,i)=>!(i%Math.ceil(track.length/600))||i===track.length-1):track} />
     </div>
   )
 })

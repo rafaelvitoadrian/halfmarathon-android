@@ -19,7 +19,7 @@ export default function Insights({ data, today, onChange }: {
   const [start, setStart] = useState(current)
   const [editing, edit] = useState(false)
   const [saving, save] = useState(false)
-  const { days, records, first } = useMemo(() => journal(data, today), [data.runs, data.raceFinish, data.profile.race, today])
+  const { days, records, first } = useMemo(() => journal(data, today,tab===2), [tab===2,data.runs, data.raceFinish, data.profile.race, today])
   const history = useMemo(() => Array.from({ length: 5 }, (_, i) => weekStats(days, addDays(start, (i-4)*7))), [days, start])
   const week = history[4]
   const max = Math.max(1, ...history.map(w => w.effort))

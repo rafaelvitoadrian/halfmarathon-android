@@ -51,7 +51,7 @@ export default function Atlas({
   const matches = courses.filter(c => c.name.toLocaleLowerCase('id').includes(term))
   const current = matches.find((c) => c.id === selected) ?? matches[0]
   const tracks = useMemo(
-    () => (mode === 'library' ? (current ? [current.points] : []) : runs.slice(0, 100).map((r) => r.track!)),
+    () => (mode === 'library' ? (current ? [current.points] : []) : (mode==='heat'?runs:runs.slice(0,100)).map((r) => r.track!)),
     [current, mode, runs],
   )
   const [limit, more] = useState(6)
@@ -206,7 +206,7 @@ export default function Atlas({
               Semakin pekat, semakin banyak sesi melewati area yang sama.
             </p>
           )}
-          {mode !== 'library' && runs.length > 100 && (
+          {mode === 'tracks' && runs.length > 100 && (
             <small>Peta menampilkan 100 sesi GPS terbaru dalam periode ini.</small>
           )}
           {mode === 'library' && current && (
@@ -217,7 +217,7 @@ export default function Atlas({
               <Elevation track={current.points} />
               <Relief points={current.points}/>
               <Follow id={current.id} />
-              <Gpx key={current.id} track={current.points} />
+              <Gpx zone={data.privateArea} key={current.id} track={current.points} />
             </>
           )}
         </section>

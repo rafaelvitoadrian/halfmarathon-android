@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import type { Point } from '../domain/model'
+import type { Point,AppData } from '../domain/model'
 import { gpxText } from '../domain/atlas'
 import { exportFile } from '../domain/state'
 import { android, exportAndroidDocument } from '../android'
 
-export default function Gpx({ track }: { track: Point[] }) {
+export default function Gpx({ track,zone }: { track: Point[];zone?:AppData['privateArea'] }) {
   const [radius, set] = useState(200)
   const [message, say] = useState('')
   const [busy, wait] = useState(false)
   async function save() {
     wait(true)
     try {
-      const content = gpxText(track, radius)
+      const content = gpxText(track, radius,zone)
       const name = 'tempo-rute.gpx',
         mime = 'application/gpx+xml'
       if (android) {
@@ -35,6 +35,7 @@ export default function Gpx({ track }: { track: Point[] }) {
         File berisi koordinat dan elevasi yang tersedia, tanpa nama dan waktu. Periksa jalurnya sebelum berbagi. Radius menghapus titik di
         sekitar awal dan akhir, tetapi lokasi masih bisa dikenali.
       </p>
+      {zone&&<small>Zona pribadi {zone.metres} m selalu dikecualikan, termasuk saat ekspor jalur lengkap.</small>}
       <label className="field">
         Sembunyikan titik
         <select

@@ -6,7 +6,7 @@ export type Entry = Pick<Run, 'date' | 'km' | 'seconds' | 'rpe' | 'pain'> & { id
 export const monday = (day: string) => addDays(day, -((weekday(day) + 6) % 7))
 export const distances = [0.4, 1, 3, 5, 10, 15, RACE_KM, 42.195]
 
-export function journal(data: AppData, today: string) {
+export function journal(data: AppData, today: string, includeRecords=true) {
   const days = new Map<string, Entry[]>()
   const records = new Map<number, Entry[]>()
   function add(entry: Entry & Pick<Run,'track'>) {
@@ -14,6 +14,7 @@ export function journal(data: AppData, today: string) {
     const list = days.get(entry.date) ?? []
     list.push(entry)
     days.set(entry.date, list)
+    if(!includeRecords)return
     // Accept the 21.1 km display rounding used in manual entries.
     const distance = entry.km === 21.1 ? RACE_KM : entry.km
     for (const d of distances) {

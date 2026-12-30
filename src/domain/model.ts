@@ -101,6 +101,7 @@ export const appSchema = z.object({
   coach:coachSchema.optional(),
   readiness: z.array(readinessSchema).max(JOURNAL_ITEMS).optional(),
   segmentFriends:z.array(z.object({segmentId:z.string().min(1).max(100),alias:z.string().min(1).max(24),seconds})).max(500).optional(),
+  privateArea:z.object({lat:z.int().min(-9000000).max(9000000),lng:z.int().min(-18000000).max(18000000),metres:z.union([z.literal(200),z.literal(500),z.literal(1000)])}).optional(),
   maxHR:z.int().min(100).max(240).optional(),
   wellness:z.array(z.object({date:iso,sleep:z.int().nonnegative(),rest:z.number().positive().optional(),hrv:z.number().nonnegative().optional()}).partial({sleep:true})).max(365).optional(),
   weeklyKm: z.number().positive().max(1000).optional(),

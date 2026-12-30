@@ -107,7 +107,13 @@ function Analysis({
             ) : (
               <>
                 <Follow id={run.id} />
-                <Gpx track={track} />
+                <Gpx zone={data.privateArea} track={track} />
+                <details className="v3"><summary>Zona pribadi</summary>
+                <p>Pilih titik lewat penggeser lintasan, lalu tentukan radius. Titik di dalam zona disembunyikan di semua ekspor GPX. Cadangan JSON tetap berisi koordinat lengkap.</p>
+                {data.privateArea&&<small>Zona aktif · {data.privateArea.metres} m</small>}
+                <div className="chips">{([200,500,1000] as const).map(metres=><button key={metres} onClick={()=>save({...data,privateArea:{lat:point[0],lng:point[1],metres}})}>Lindungi {metres} m</button>)}</div>
+                {data.privateArea&&<button className="text-link" onClick={()=>save({...data,privateArea:undefined})}>Hapus zona</button>}
+                </details>
               </>
             )}
           </>
