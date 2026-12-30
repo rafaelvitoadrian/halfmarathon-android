@@ -3,14 +3,14 @@ import XCTest
 
 final class SyncTests: XCTestCase {
     let now = Date(timeIntervalSince1970: 1800000000)
-    func run(_ offset: Double = 0) -> Run {
+    func sampleRun(_ offset: Double = 0) -> Run {
         Run(started: now.addingTimeInterval(offset), metres: 5100, seconds: 3000, totalSeconds: 3020,
             bpm: 138, indoor: false)
     }
 
     func testTwoWayOfflineReplay() throws {
         var phone = Journal(), watch = Journal()
-        let manual = run(), measured = run(100)
+        let manual = sampleRun(), measured = sampleRun(100)
         phone.record(manual)
         watch.record(measured)
         phone.configure(TrainingPlan(goal: .half), from: "phone", now: now)
@@ -39,7 +39,7 @@ final class SyncTests: XCTestCase {
 
     func testHealthCompletionOutOfOrder() throws {
         var source = Journal(), target = Journal()
-        var sample = run()
+        var sample = sampleRun()
         source.record(sample)
         target.merge(source)
         sample.inHealth = true
@@ -51,7 +51,7 @@ final class SyncTests: XCTestCase {
 
     func testOldJournalAndWindow() throws {
         var old = Journal(plan: TrainingPlan(goal:.ten))
-        for n in 0..<120 { old.record(run(Double(n))) }
+        for n in 0..<120 { old.record(sampleRun(Double(n))) }
         XCTAssertEqual(try Journal.read(old.data()),old)
         let window = try Journal.read(old.recent().data())
         XCTAssertLessThan(try window.data().count, 60_000)
