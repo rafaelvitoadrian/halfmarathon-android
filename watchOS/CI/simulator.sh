@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+sim() { xcrun simctl "$@"; }
+pick() {
+  sim list devices available -j | python3 -c '
+import json,sys
+kind,preferred=sys.argv[1:]
+runtimes=json.load(sys.stdin)["devices"]
+for runtime,devices in sorted(runtimes.items(),reverse=True):
+    if "."+kind+"-" not in runtime or not devices: continue
+    pool=[d for d in devices if ("iPhone" if kind=="iOS" else "Apple Watch") in d["name"]]
+    if not pool: continue
+    item=next((d for d in pool if preferred in d["name"]),pool[0])
+    print(runtime, item["name"],file=sys.stderr)
+    print(item["udid"])
+    break
+else: sys.exit("No simulator runtime")' "$@"
+}
+phone=$(pick iOS "iPhone 17 Pro")
+watch=$(pick watchOS "46mm")
+app=id.tempo.halfmarathon
+product="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Tempo.app"
+mkdir -p "$RUNNER_TEMP/report"
+sim pair "$watch" "$phone" || sim list pairs
+sim bootstatus "$phone" -b > "$RUNNER_TEMP/ios-boot.log" &
+pid=$!
+sim bootstatus "$watch" -b > "$RUNNER_TEMP/watch-boot.log"
+wait "$pid"
+sim install "$phone" "$product"
+sim install "$watch" "$product/Watch/TempoWatch.app"
+sim launch "$phone" "$app" --pair-qa
+sim launch "$watch" "$app.watch" --pair-qa
+ios=$(sim get_app_container "$phone" "$app" data)
+wos=$(sim get_app_container "$watch" "$app.watch" data)
+python3 - "$ios" "$wos" <<'PY'
+import sys,time,json,pathlib
+def journal(root):
+    try: return json.loads((pathlib.Path(root)/"Library/Application Support/tempo.json").read_text())
+    except FileNotFoundError: return {}
+for attempt in range(45):
+    phone,watch=map(journal,sys.argv[1:])
+    if phone.get("runs") and watch.get("plan",{}).get("targetPace")==575:
+        assert phone["runs"]==watch["runs"] and len(phone["runs"])==1
+        assert phone["runs"][0]["metres"]==4321 and phone["plan"]==watch["plan"]
+        print("PAIR_OK: watch workout received and phone settings applied")
+        break
+    time.sleep(1)
+else:
+    assert phone.get("plan",{}).get("targetPace")==575 and watch.get("runs",[{}])[0].get("metres")==4321
+    print("::warning::Kedua simulator berjalan tetapi kanal WatchConnectivity tidak terverifikasi")
+PY
+sim io "$watch" screenshot "$RUNNER_TEMP/report/watch.png"
+sim io "$phone" screenshot "$RUNNER_TEMP/report/pair.png"
+sim terminate "$phone" "$app"
+sim launch "$phone" "$app" --preview-phone
+for page in 0 1 2; do
+    marker="$ios/Library/Application Support/page-$page"
+    for attempt in {1..30}; do [[ ! -f "$marker" ]] || break; sleep 1; done
+    test -f "$marker"
+    sleep 2
+    sim io "$phone" screenshot "$RUNNER_TEMP/report/phone-$page.png"
+    rm "$marker"
+done

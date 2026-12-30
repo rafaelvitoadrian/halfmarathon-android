@@ -19,6 +19,8 @@ final class Workout: NSObject, ObservableObject {
     @Published var result: Run?
     @Published var problem: String?
 
+    let link = Connection()
+    private var nextPlan: Journal?
     private let health = HKHealthStore()
     private let location = CLLocationManager()
     private var fixes: [CLLocation] = []
@@ -83,6 +85,43 @@ final class Workout: NSObject, ObservableObject {
             canWrite = false
             problem = "Riwayat tidak dapat dibaca. Berkas lama tetap disimpan. Mulai ulang jam sebelum mencoba lagi."
         }
+        #if DEBUG && targetEnvironment(simulator)
+        if fixture { return }
+        #endif
+        link.read = { [weak self] in self?.journal ?? Journal() }
+        link.receive = { [weak self] incoming in
+            guard let self, self.canWrite else { return }
+            var merged = self.journal
+            merged.merge(incoming)
+            // Keep interval, treadmill and location choices fixed throughout an active workout.
+            if self.stage != .ready {
+                var pending = self.nextPlan ?? self.journal
+                pending.merge(incoming)
+                pending.runs = []
+                self.nextPlan = pending
+                merged.plan = self.plan
+                merged.planOrigin = self.journal.planOrigin
+                merged.planRevision = self.journal.planRevision
+            }
+            if merged != self.journal { self.journal = merged; self.save() }
+        }
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--pair-qa") {
+            journal.record(Run(started:Date(),metres:4321,seconds:2300,totalSeconds:2345,bpm:135,indoor:false))
+            save()
+        }
+        #endif
+        if canWrite { link.activate() }
+    }
+
+    private func flush() {
+        if let pending = nextPlan {
+            journal.merge(pending)
+            nextPlan = nil
+            save()
+        }
+        link.broadcast(LiveSample(sent: Date(), metres: distance, seconds: active, bpm: nil, paused: false, ended: true))
+        link.sync()
     }
 
     private func save() {
@@ -94,8 +133,9 @@ final class Workout: NSObject, ObservableObject {
 
     func configure(_ value: TrainingPlan) {
         guard stage == .ready else { return }
-        journal.plan = value
+        journal.configure(value, from: "watch")
         save()
+        link.changed()
     }
 
     func begin() {
@@ -176,6 +216,7 @@ final class Workout: NSObject, ObservableObject {
         fixes.removeAll()
         changing = false
         stage = .ready
+        flush()
     }
 
     private func trackRoute() {
@@ -199,11 +240,15 @@ final class Workout: NSObject, ObservableObject {
         let now = Date()
         wall = max(0, now.timeIntervalSince(start))
         if now > cueUntil { cue = nil }
-        guard stage == .running else { return }
+        if stage == .paused {
+            link.broadcast(LiveSample(sent: now, metres: distance, seconds: active, bpm: pulse, paused: true, ended: false))
+            return
+        }
         if let builder { active = Int(max(0, builder.elapsedTime(at: now))) }
         #if DEBUG && targetEnvironment(simulator)
         if fixture { active = Int(wall) }
         #endif
+        link.broadcast(LiveSample(sent: now, metres: distance, seconds: active, bpm: pulse, paused: false, ended: false))
         guard let signal = tracker.update(plan, distance: distance, active: active, wall: wall) else { return }
         let vibration: WKHapticType
         switch signal {
@@ -251,17 +296,18 @@ final class Workout: NSObject, ObservableObject {
         wall = max(0,date.timeIntervalSince(start))
         active = Int(max(0,live.elapsedTime(at: date)))
         readMetrics()
-        journal.record(snapshot())
+        let draft = snapshot()
+        journal.record(draft)
         save()
         live.endCollection(withEnd: date) { ok, _ in
             guard ok else {
                 live.discardWorkout()
-                DispatchQueue.main.async { self.complete(self.journal.runs[0]) }
+                DispatchQueue.main.async { self.complete(draft) }
                 return
             }
             live.finishWorkout { workout, _ in
                 DispatchQueue.main.async {
-                    var record = self.journal.runs[0]
+                    var record = draft
                     guard let workout else { self.complete(record); return }
                     record.inHealth = true
                     self.journal.record(record)
@@ -294,6 +340,7 @@ final class Workout: NSObject, ObservableObject {
         builder = nil
         changing = false
         stage = .ready
+        flush()
         result = run
         if plan.haptics { WKInterfaceDevice.current().play(.success) }
     }

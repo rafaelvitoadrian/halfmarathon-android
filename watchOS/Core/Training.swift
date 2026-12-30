@@ -141,6 +141,48 @@ struct Journal: Codable, Equatable {
     var version = 1
     var plan = TrainingPlan()
     var runs: [Run] = []
+    // Optional for compatibility with the first standalone watch release.
+    var planRevision: Int64?
+    var planOrigin: String?
+
+    mutating func configure(_ next: TrainingPlan, from device: String, now: Date = Date()) {
+        guard plan != next else { return }
+        plan = next
+        planRevision = max((planRevision ?? 0) + 1, Int64(now.timeIntervalSince1970 * 1000))
+        planOrigin = device
+    }
+
+    mutating func merge(_ incoming: Journal) {
+        let ourStamp = (planRevision ?? 0, planOrigin ?? "")
+        let theirStamp = (incoming.planRevision ?? 0, incoming.planOrigin ?? "")
+        if theirStamp > ourStamp || (ourStamp == (0,"") && plan == TrainingPlan() && incoming.plan != plan) {
+            plan = incoming.plan
+            planRevision = incoming.planRevision
+            planOrigin = incoming.planOrigin
+        }
+        var index: [UUID:Run] = [:]
+        for run in runs + incoming.runs {
+            if var previous = index[run.id] {
+                previous.inHealth = previous.inHealth || run.inHealth
+                previous.withRoute = previous.withRoute || run.withRoute
+                index[run.id] = previous
+            } else {
+                index[run.id] = run
+            }
+        }
+        runs = index.values.sorted {
+            if Int($0.started.timeIntervalSince1970) == Int($1.started.timeIntervalSince1970) {
+                return $0.id.uuidString > $1.id.uuidString
+            }
+            return $0.started > $1.started
+        }
+    }
+
+    func recent() -> Journal {
+        var snapshot = self
+        snapshot.runs = Array(runs.prefix(80))
+        return snapshot
+    }
 
     mutating func record(_ run: Run) {
         runs.removeAll { $0.id == run.id }
@@ -155,6 +197,7 @@ struct Journal: Codable, Equatable {
     }
 
     static func read(_ data: Data) throws -> Journal {
+        guard data.count <= 16_000_000 else { throw CocoaError(.fileReadTooLarge) }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let journal = try decoder.decode(Self.self, from: data)
@@ -163,8 +206,50 @@ struct Journal: Codable, Equatable {
               (60...600).contains(journal.plan.cutOff),
               (0...60).contains(journal.plan.runMinutes),
               (1...15).contains(journal.plan.walkMinutes),
-              journal.runs.allSatisfy({ $0.metres >= 0 && $0.seconds >= 0 && $0.totalSeconds >= $0.seconds })
+              (0...32_503_680_000_000).contains(journal.planRevision ?? 0),
+              (journal.planOrigin ?? "").count <= 32,
+              journal.runs.allSatisfy({ (0...2_000_000).contains($0.metres) &&
+                  (0...31_536_000).contains($0.totalSeconds) && $0.seconds >= 0 &&
+                  $0.totalSeconds >= $0.seconds && $0.date.count == 10 && $0.time.count == 5 &&
+                  (0...400).contains($0.bpm ?? 0) })
         else { throw CocoaError(.fileReadCorruptFile) }
         return journal
+    }
+}
+
+struct LiveSample: Codable, Equatable {
+    let sent: Date
+    let metres: Double
+    let seconds: Int
+    let bpm: Int?
+    let paused: Bool
+    let ended: Bool
+
+    func visible(at date: Date) -> Bool {
+        !ended && abs(date.timeIntervalSince(sent)) < 12 && (0...2_000_000).contains(metres)
+            && (0...31_536_000).contains(seconds)
+    }
+}
+
+struct RunClock {
+    private(set) var start: Date?
+    private var resumed: Date?
+    private var accumulated: TimeInterval = 0
+    var running: Bool { resumed != nil }
+
+    mutating func resume(at date: Date) {
+        if start == nil { start = date }
+        if !running { resumed = date }
+    }
+    mutating func pause(at date: Date) {
+        accumulated = elapsed(at: date)
+        resumed = nil
+    }
+    func elapsed(at date: Date) -> TimeInterval {
+        accumulated + (resumed.map { max(0,date.timeIntervalSince($0)) } ?? 0)
+    }
+    static func validStep(metres: Double, seconds: Double, accuracy: Double) -> Bool {
+        (0...25).contains(accuracy) && seconds > 0 && seconds < 90 &&
+            metres >= 3 && metres / seconds < 12
     }
 }

@@ -11,7 +11,8 @@
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 <key>WKApplication</key><true/>
-<key>WKWatchOnly</key><true/>
+<key>WKCompanionAppBundleIdentifier</key><string>$(TEMPO_PHONE_ID)</string>
+<key>WKRunsIndependentlyOfCompanionApp</key><true/>
 <key>WKBackgroundModes</key><array><string>workout-processing</string></array>
 <key>NSHealthShareUsageDescription</key><string>Tempo membaca jarak, detak jantung dan latihan untuk menampilkan hasil larimu.</string>
 <key>NSHealthUpdateUsageDescription</key><string>Tempo menyimpan latihan lari, jarak, energi aktif dan rute pilihanmu ke Apple Health.</string>

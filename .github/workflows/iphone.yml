@@ -1,0 +1,61 @@
+name: Tempo iPhone dan Apple Watch
+on:
+  push:
+    branches: [feature/iphone-watch, main]
+    paths: ['watchOS/**', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: cd watchOS && swift test
+      - name: Paket Xcode
+        run: |
+          mkdir "$RUNNER_TEMP/Tempo"
+          git archive HEAD:watchOS | tar -x -C "$RUNNER_TEMP/Tempo"
+          test -s "$RUNNER_TEMP/Tempo/Phone/PhoneApp.swift"
+          test -s "$RUNNER_TEMP/Tempo/App/Workout.swift"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Tempo-Xcode-iPhone-Watch
+          path: ${{ runner.temp }}/Tempo/
+          if-no-files-found: error
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 32
+    defaults:
+      run:
+        working-directory: watchOS
+    steps:
+      - uses: actions/checkout@v6
+      - name: SDK iOS dan watchOS
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+          swift test
+      - name: Kompilasi dan periksa aplikasi jam yang disertakan
+        run: |
+          set -euo pipefail
+          for mode in Debug Release; do
+            platform=iOS
+            folder=iphoneos
+            if [[ "$mode" == Debug ]]; then platform="iOS Simulator"; folder=iphonesimulator; fi
+            xcodebuild -project TempoWatch.xcodeproj -scheme Tempo -configuration "$mode" -destination "generic/platform=$platform" \
+              -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build -quiet
+            root="$RUNNER_TEMP/build/Build/Products/$mode-$folder/Tempo.app"
+            test -s "$root/Tempo"
+            test -s "$root/Watch/TempoWatch.app/TempoWatch"
+            test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$root/Watch/TempoWatch.app/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$root/Info.plist")"
+          done
+      - name: Jalankan simulator berpasangan
+        run: bash CI/simulator.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Simulator-Apple
+          path: ${{ runner.temp }}/report/
+          if-no-files-found: warn

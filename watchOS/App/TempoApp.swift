@@ -46,6 +46,7 @@ private struct Home: View {
                     }.buttonStyle(.borderedProminent).foregroundStyle(.black)
                     NavigationLink { Settings(workout: workout) } label: { Label("Atur lari", systemImage: "slider.horizontal.3") }
                     NavigationLink { History(workout: workout) } label: { Label("Riwayat", systemImage: "clock.arrow.circlepath") }
+                    PairStatus(link: workout.link)
                 }
             }.navigationTitle("Tempo")
         }
@@ -217,5 +218,16 @@ private struct Detail: View {
                 }
             }
         }.navigationTitle("Hasil lari")
+    }
+}
+
+
+private struct PairStatus: View {
+    @ObservedObject var link: Connection
+    var body: some View {
+        VStack {
+            Button { link.sync() } label: { Label("Sinkronkan", systemImage: "iphone") }
+            Text(link.status).font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }
