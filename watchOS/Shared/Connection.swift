@@ -109,7 +109,7 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
         guard let data = message[key] as? Data else { replyHandler([:]); return }
         accept(data)
         DispatchQueue.main.async {
-            guard let response = try? self.read?()?.recent().data() else { replyHandler([:]); return }
+            guard let response = try? self.read?().recent().data() else { replyHandler([:]); return }
             replyHandler([self.key:response])
         }
     }

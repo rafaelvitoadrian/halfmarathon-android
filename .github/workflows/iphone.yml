@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: cd watchOS && swift test
+      - run: python3 -B watchOS/CI/test_signing.py
       - name: Paket Xcode
         run: |
           mkdir "$RUNNER_TEMP/Tempo"

@@ -1,6 +1,17 @@
-# Tempo untuk Apple Watch
+# Tempo untuk iPhone dan Apple Watch
 
 Tempo berjalan mandiri di watchOS 10 atau lebih baru. Setelah pengaturan Apple Watch, iPhone tidak perlu dibawa saat lari. Apple Watch tidak dapat dipasangkan langsung dengan Samsung atau Android. Tidak ada akun Tempo atau server sinkronisasi.
+
+## Mulai di iPhone
+
+Aplikasi memerlukan iOS 17 atau lebih baru. [Panduan TestFlight dan penandatanganan](TestFlight.md) menjelaskan cara mendistribusikan aplikasi iPhone dan jam dalam satu build.
+
+- **Hari ini** menampilkan target, jarak tujuh hari terakhir dan sesi terakhir. Gunakan **Mulai GPS iPhone** untuk lari di luar ruangan tanpa jam. Tunggu GPS aktif. Pengukuran jarak menggunakan lokasi selama sesi, termasuk saat layar terkunci. Koordinat tidak disimpan oleh iPhone.
+- **Riwayat** memuat hasil dari kedua perangkat. Ketuk tambah untuk memasukkan sesi manual. Hanya sesi yang direkam lewat jam yang ditulis aplikasi ke Apple Health.
+- **Pengaturan** memuat target jarak, pace, interval dan batas half marathon. Pengaturan khusus jam meliputi getaran, treadmill dan penyimpanan rute. Ekspor cadangan JSON Apple ke tempat pribadi sebelum menghapus aplikasi. Impor menggabungkan sesi dengan ID berbeda dan memakai revisi pengaturan terbaru. Format cadangan Android berbeda.
+- Buka Tempo pada iPhone dan jam yang sudah dipasangkan. Mulai lari pada **satu perangkat** saja. Ketika kedua aplikasi dapat berkomunikasi langsung, iPhone menampilkan waktu, jarak, pace dan detak jantung yang tersedia dari jam. Tampilan langsung disembunyikan jika data lebih dari 12 detik. Kontrol jeda dan selesai berada di perangkat perekam.
+- WatchConnectivity mengirim ringkasan terbaru dan pengaturan secara dua arah. Perangkat menyimpan jurnal lokal jika terputus. Saat tersambung, 80 sesi terbaru dikirim melalui konteks aplikasi dan jurnal lebih panjang menyusul lewat transfer berkas di latar. Waktu pengantaran ditentukan sistem. Ketuk **Sinkronkan sekarang** jika perlu. Tidak ada pengiriman koordinat rute atau akun pihak ketiga.
+- Jika target diubah saat berlari, sesi aktif mempertahankan setelan awal. Setelah selesai, revisi terbaru diterapkan. Dua rekaman yang dimulai sendiri-sendiri memiliki ID berbeda.
 
 ## Tampilan di Apple Watch SE 40 mm
 
@@ -14,13 +25,13 @@ Gambar dari simulator dengan data contoh. Geser dari layar lari ke kiri untuk pe
 
 ## Pasang dari Mac
 
-1. Unduh [kode sumber](https://github.com/rafaelvitoadrian/halfmarathon-android/archive/refs/heads/feature/apple-watch.zip), ekstrak, lalu buka `watchOS/TempoWatch.xcodeproj` dengan Xcode 16.4 atau lebih baru. Instal dukungan watchOS melalui Xcode jika diminta.
-2. Untuk simulator, pilih skema **TempoWatch**, pilih simulator Apple Watch, lalu tekan **Run**. Simulator tidak menyediakan pembacaan sensor yang dapat dipakai untuk menguji akurasi lari.
-3. Untuk jam fisik, siapkan Apple Watch dengan iPhone yang kompatibel. Aktifkan Developer Mode sesuai petunjuk Xcode. Hubungkan iPhone ke Mac, lalu pastikan jam terdaftar di **Window → Devices and Simulators**.
-4. Pilih target **TempoWatch → Signing & Capabilities**. Pilih tim Apple Developer yang mendukung HealthKit, aktifkan penandatanganan otomatis, dan gunakan pengenal bundel unik milik tim. Pertahankan HealthKit dan mode latar latihan.
-5. Pilih jam sebagai perangkat tujuan, lalu tekan **Run**. Build CI tidak ditandatangani untuk distribusi ke jam fisik. Distribusi TestFlight dan App Store memerlukan penandatanganan dan pengaturan App Store Connect pemilik aplikasi.
+1. Unduh [kode sumber](https://github.com/rafaelvitoadrian/halfmarathon-android/archive/refs/heads/feature/iphone-watch.zip) dan buka `watchOS/TempoWatch.xcodeproj` menggunakan Xcode 26.2. Untuk ZIP khusus Apple dari GitHub Actions, proyek berada langsung di folder hasil ekstraksi.
+2. Pilih skema **Tempo** untuk iPhone. Aplikasi ini menyertakan target **TempoWatch**. Pilih skema **TempoWatch** untuk menjalankan aplikasi jam secara terpisah. Pasangkan kedua simulator melalui **Window → Devices and Simulators**.
+3. Untuk perangkat fisik, siapkan jam melalui aplikasi Watch di iPhone. Hubungkan iPhone ke Mac dan aktifkan Developer Mode di kedua perangkat sesuai petunjuk Xcode.
+4. Untuk kedua target pilih tim yang sama di **Signing & Capabilities**. Gunakan penandatanganan otomatis untuk pengembangan. Pertahankan HealthKit pada jam, mode latar latihan pada jam, serta lokasi latar pada iPhone. Bundle ID iPhone dikendalikan oleh pengaturan proyek `TEMPO_PHONE_ID`.
+5. Jalankan skema **Tempo** pada iPhone. Pasang juga Tempo di jam melalui aplikasi Watch bila instalasi otomatis nonaktif. Build simulator tidak dapat diinstal sebagai aplikasi fisik.
 
-## Saat berlari
+## Saat berlari di jam
 
 - Buka **Atur lari** untuk memilih jarak bebas, 3, 5, 10 atau 21,1 km. Sesuaikan target menit/km, interval lari dan jalan, getaran, treadmill dan penyimpanan rute. Untuk half marathon, sesuaikan juga batas waktu finis. Setelan awal 5 km dan 9:40 menit/km dapat diubah.
 - Ketuk **Mulai lari** dan izinkan Apple Health menyimpan latihan. Tanpa izin baca atau data sensor, jarak atau detak jantung bisa tidak tersedia. Rute memerlukan izin tambahan dan sinyal GPS memadai.
@@ -40,6 +51,6 @@ Gambar dari simulator dengan data contoh. Geser dari layar lari ke kiri untuk pe
 
 Jalankan `swift test` dalam folder ini di Mac. Jalankan `npm ci`, `npx playwright install chromium` lalu `npx tsx watchOS/transfer.test.ts` di akar repositori untuk menguji transfer dengan pengimpor Android.
 
-[GitHub Actions](https://github.com/rafaelvitoadrian/halfmarathon-android/actions/workflows/watchos.yml) menguji logika, mengompilasi Release watchOS tanpa tanda tangan dan Debug simulator, lalu menjalankan simulasi. Argumen `--tempo-test` hanya berlaku di Debug simulator. Data uji memakai berkas terpisah dan tidak ditulis ke Apple Health. Tangkapan layar tersedia di artefak CI.
+[GitHub Actions](https://github.com/rafaelvitoadrian/halfmarathon-android/actions/workflows/iphone.yml) menguji logika jurnal, mengompilasi aplikasi iOS dan watchOS, memeriksa isi bundle, lalu mencoba pertukaran data pada simulator yang dipasangkan. Argumen simulasi hanya tersedia di build Debug simulator. Gunakan simulator kosong. `--pair-qa` memasukkan data uji ke jurnal kedua simulator. `--preview-phone` memakai data ilustrasi terpisah untuk tangkapan layar. Hanya penanda `PAIR_OK` dalam log yang membuktikan pertukaran dua arah dalam simulasi.
 
 Sebelum distribusi, uji di jam fisik dengan izin diterima dan ditolak, layar mati, jeda dan lanjut, GPS terbuka, treadmill, getaran interval, serta hasil pada aplikasi Kebugaran dan Kesehatan. Bandingkan jarak, durasi aktif dan waktu total terhadap lintasan terukur.

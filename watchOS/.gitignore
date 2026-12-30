@@ -7,3 +7,8 @@ xcuserdata/
 *.mobileprovision
 *.p12
 *.ipa
+
+__pycache__/
+*.p8
+*.cer
+*.provisionprofile
