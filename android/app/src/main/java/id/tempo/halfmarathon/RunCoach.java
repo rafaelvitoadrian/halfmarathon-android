@@ -9,7 +9,8 @@ final class RunCoach {
     final boolean autoPause;
     private final CoachVoice voice;
     private final int interval, pace, run, walk, goal;
-    private final JSONArray turns;
+    private JSONArray turns;
+    void redirect(JSONArray next){ turns=next;lastTurn=-1; }
     private final int drink, fuel;
     private long nextDrink,nextFuel;
     private int lap, phase, lastTurn=-1;

@@ -1,3 +1,4 @@
+import {sports} from '../domain/model'
 import { HealthImport } from '../components/HealthImport'
 import { healthId, healthKm, sourceName, type HealthItem } from '../domain/health'
 import { RunReview } from '../components/Recovery'
@@ -45,6 +46,8 @@ function LogForm({ item, resetHealth, data, weeks, today, onChange, onSave, edit
   const [routeName, setRouteName] = useState(edit?.routeName ?? '')
   const [pulse,setPulse]=useState(edit?.pulse)
   const [startTime,setStartTime]=useState(edit?.time)
+  const [params]=useSearchParams()
+  const [sport,setSport]=useState<Run['sport']>(edit?.sport??(params.has('lomba')?'Lomba':undefined))
   const [gpsId, setGpsId] = useState('')
   const [rpe, setRpe] = useState(edit?.rpe ?? 4)
   const [pain, setPain] = useState(edit?.pain ?? false)
@@ -103,7 +106,7 @@ function LogForm({ item, resetHealth, data, weeks, today, onChange, onSave, edit
     const id = edit?.id ?? (item ? healthId(item) : draftId.current ?? crypto.randomUUID())
     if(item && data.runs.some(r=>r.id===id)){setSaving(false);setMessage('Sesi ini sudah diimpor.');return}
     draftId.current = id
-    const run = { id, pulse, time:item?.time??startTime,cadence:edit?.cadence,climb:edit?.climb, shoeId:shoeId||undefined, favorite:edit?.favorite, healthSource:item?.source??edit?.healthSource, track, segment, routeName: track ? routeName.trim() : undefined, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
+    const run = { id, sport,pulse, time:item?.time??startTime,cadence:edit?.cadence,climb:edit?.climb, shoeId:shoeId||undefined, favorite:edit?.favorite, healthSource:item?.source??edit?.healthSource, track, segment, routeName: track ? routeName.trim() : undefined, sessionId: sessionId || undefined, date, km, seconds, rpe, pain, nonstop, retest: test, notes: notes.current?.value.trim() ?? '' }
     // Let the pending label paint before recalculating milestones and writing the journal.
     await new Promise<void>(resolve => {
       const timeout = window.setTimeout(resolve, 80)
@@ -139,6 +142,9 @@ function LogForm({ item, resetHealth, data, weeks, today, onChange, onSave, edit
     {android && !edit && !item && <Link to="/catat?health=1" className="text-link">Impor dari Samsung Health atau Health Connect</Link>}
     {item && <InlineTip>Periksa tanggal, jarak, durasi termasuk jeda, usaha dan nyeri dari sesi {sourceName(item.source)}. Pilih jadwal jika sesuai.
       <button type="button" className="text-link" disabled={saving} onClick={resetHealth}>{saved?'Impor sesi lain':'Kembali ke daftar'}</button></InlineTip>}
+    <label className="field panel atlas-box">Jenis aktivitas<select value={sport??''} onChange={e=>{setSport((e.target.value||undefined) as Run['sport']);setSaved(false)}}>
+      <option value="">Lari</option>{sports.map(x=><option key={x}>{x}</option>)}
+    </select>{sport==='Lari treadmill'&&<small>Masukkan jarak dari treadmill secara manual. GPS tidak mengukur pergerakan sabuk.</small>}</label>
     {!edit && !item && <Recorder distance={session?.km} data={data} onChange={onChange} key={String(saved)} runs={data.runs} demo={data.demo} attached={!!gpsId}
       reset={()=>{setPulse(undefined);setStartTime(undefined);setGpsId('');setTrack(undefined);setSegment(undefined);setTime('');setDistance('');setRouteName('')}}
       useTrack={r=>{

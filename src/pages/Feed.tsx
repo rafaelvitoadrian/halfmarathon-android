@@ -224,7 +224,7 @@ export default function Feed({ data, today, weeks, save }: JournalPage & { weeks
           <Post
             key={run.id}
             run={run}
-            title={run.routeName || (item ? kindInfo[item.kind] : 'Lari')}
+            title={run.routeName || run.sport || (item ? kindInfo[item.kind] : 'Lari')}
             data={data}
             save={save}
           />

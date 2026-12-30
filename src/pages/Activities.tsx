@@ -18,7 +18,7 @@ import Gpx from '../components/Gpx'
 import { Follow } from './Atlas'
 
 const title = (r: Run, session?: Session) =>
-  r.routeName ||
+  r.routeName || r.sport ||
   (r.retest
     ? 'Tes ulang 5 km'
     : r.healthSource

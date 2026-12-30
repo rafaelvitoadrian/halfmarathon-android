@@ -1,92 +1,73 @@
 {
-  "version": "3.0.0-alpha.1",
+  "version": "3.0.0",
   "branch": "develop/v3.0.0",
   "platform": "GitHub",
   "stages": [
     {
-      "id": 1,
-      "name": "Penyimpanan lokal dan migrasi",
-      "status": "sebagian"
+      "tahap": "Alpha 1",
+      "cakupan": "Beranda, grup, profil dan sepatu",
+      "status": "diimplementasikan"
     },
     {
-      "id": 2,
-      "name": "Navigasi dan tampilan",
-      "status": "sebagian"
+      "tahap": "Alpha 2",
+      "cakupan": "Rute pulang-pergi, zona pribadi, peta frekuensi dan profil jalur 3D",
+      "status": "diimplementasikan"
     },
     {
-      "id": 3,
-      "name": "GPS dan rekaman",
-      "status": "perlu uji perangkat"
+      "tahap": "Alpha 3",
+      "cakupan": "Deteksi segmen, peringkat pribadi dan pertukaran kode QR",
+      "status": "diimplementasikan"
     },
     {
-      "id": 4,
-      "name": "Peta dan rute",
-      "status": "sebagian"
+      "tahap": "Alpha 4",
+      "cakupan": "Beban relatif, kesegaran, zona jantung, perkiraan pace datar dan prediksi",
+      "status": "diimplementasikan"
     },
     {
-      "id": 5,
-      "name": "Analisis pribadi",
-      "status": "sebagian"
+      "tahap": "Alpha 5",
+      "cakupan": "Panel langsung, layar terkunci, GPS hemat daya, panduan kembali",
+      "status": "diimplementasikan"
     },
     {
-      "id": 6,
-      "name": "Health Connect dan jam tangan",
-      "status": "perlu uji perangkat"
+      "tahap": "Alpha 6",
+      "cakupan": "Skor kesiapan, evaluasi mingguan dan audio sesuai konteks",
+      "status": "diimplementasikan"
     },
     {
-      "id": 7,
-      "name": "Pelatih adaptif",
-      "status": "sebagian"
+      "tahap": "Alpha 7",
+      "cakupan": "Sinkronisasi manual Health Connect, sensor BLE dan aplikasi pendamping Wear OS",
+      "status": "diimplementasikan"
     },
     {
-      "id": 8,
-      "name": "Program latihan",
-      "status": "sebagian"
+      "tahap": "Alpha 8",
+      "cakupan": "COT, koreksi jarak lomba, pengingat dan sertifikat",
+      "status": "diimplementasikan"
     },
     {
-      "id": 9,
-      "name": "Gerakan 3D",
-      "status": "sebagian"
+      "tahap": "Alpha 9",
+      "cakupan": "Pemutaran rute dan kartu hasil PNG",
+      "status": "diimplementasikan"
     },
     {
-      "id": 10,
-      "name": "Pencapaian dan tantangan",
-      "status": "sebagian"
+      "tahap": "Beta 1",
+      "cakupan": "Komponen kedua tema, aktivitas, tipe lari dan navigasi",
+      "status": "diimplementasikan"
     },
     {
-      "id": 11,
-      "name": "Berbagi dan perlengkapan",
-      "status": "sebagian"
+      "tahap": "Beta 2",
+      "cakupan": "Pemrosesan frekuensi di worker, pembatasan titik, pemuatan sesuai kebutuhan",
+      "status": "diimplementasikan"
     },
     {
-      "id": 12,
-      "name": "Multisport",
-      "status": "direncanakan"
-    },
-    {
-      "id": 13,
-      "name": "Ekspor dan pemulihan",
-      "status": "sebagian"
-    },
-    {
-      "id": 14,
-      "name": "Kinerja perangkat",
-      "status": "perlu uji perangkat"
-    },
-    {
-      "id": 15,
-      "name": "Pengujian",
-      "status": "sebagian"
-    },
-    {
-      "id": 16,
-      "name": "Perbaikan hasil uji",
-      "status": "direncanakan"
-    },
-    {
-      "id": 17,
-      "name": "Rilis stabil",
-      "status": "direncanakan"
+      "tahap": "RC 1",
+      "cakupan": "Migrasi JSON, regresi, build dan verifikasi APK ponsel serta jam",
+      "status": "diimplementasikan"
     }
+  ],
+  "release": "https://github.com/rafaelvitoadrian/halfmarathon-android/releases/tag/v3.0.0",
+  "remaining": [
+    "Uji lapangan Galaxy S24 Ultra dan Galaxy Watch",
+    "Uji interoperabilitas sumber kesehatan dan sensor fisik",
+    "Perbandingan visual dengan rekaman aplikasi acuan"
   ]
 }

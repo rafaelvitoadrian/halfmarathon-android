@@ -21,6 +21,10 @@ public class RunGPS extends Plugin {
     @PluginMethod public void control(PluginCall call) {
         Context context = getContext();
         String action = call.getString("action", "status");
+        if(action.equals("redirect")){
+            RunService.redirect(call.getArray("turns"));
+            call.resolve();return;
+        }
         if (action.equals("announce")) {
             RunService.speak(call.getString("words",""));
             call.resolve();

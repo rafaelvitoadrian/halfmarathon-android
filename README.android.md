@@ -1,8 +1,10 @@
 # Tempo untuk Android
 
+**Tempo 3.0** · [Unduh APK ponsel dan Wear OS](https://github.com/rafaelvitoadrian/halfmarathon-android/releases/tag/v3.0.0) · [Panduan](docs/releases/v3.0.0.md)
+
 APK Tempo memuat seluruh aplikasi di perangkat. Jadwal latihan, animasi kekuatan, pengaturan, dan grafik dapat dibuka tanpa jaringan. Paket menggunakan ID `id.tempo.halfmarathon` dengan Android minimum 8.0 (API 26), sehingga mencakup Android 14 dan yang lebih baru pada Galaxy S24 Ultra.
 
-## Navigasi 3.0.0-alpha.1
+## Navigasi 3.0.0
 
 - **Beranda** menampilkan 12 minggu terakhir. Ketuk ikon penanda untuk menyimpan sesi atau bagikan ringkasan jarak, waktu dan pace tanpa koordinat.
 - **Peta** memuat jejak, frekuensi dan rute. Cari nama atau tanggal ISO pada periode yang dipilih. Peta jalan tetap perlu diaktifkan sendiri.
@@ -10,7 +12,7 @@ APK Tempo memuat seluruh aplikasi di perangkat. Jadwal latihan, animasi kekuatan
 - **Grup** berisi tantangan bulanan pribadi, satu klub lokal dengan kode hasil, dan jadwal acara di perangkat. Tidak ada undangan otomatis.
 - **Anda** memuat progres, daftar aktivitas dan profil. Buka **Profil → Program latihan** untuk mencentang satu minggu. Gunakan roda gigi untuk mengakses pengaturan dan cadangan JSON.
 
-Versi ini dikembangkan di GitHub pada cabang `develop/v3.0.0`. Baca [roadmap](ROADMAP.md) sebelum mencoba versi pengembangan. Simpan salinan cadangan versi lama secara terpisah karena pembaca lama dapat mengabaikan data baru.
+Lihat [fitur versi 3.0 dan cara memasang pendamping Wear OS](docs/releases/v3.0.0.md) dan [roadmap](ROADMAP.md). Simpan salinan cadangan versi lama secara terpisah karena pembaca lama dapat mengabaikan data baru.
 
 ## Centang latihan di versi 1.6.0
 
@@ -49,7 +51,7 @@ npm ci
 npm test
 npm run android:sync
 cd android
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :wear:lintDebug :wear:assembleDebug :wear:assembleRelease
 ```
 
 Build debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build rilis awal berada di `android/app/build/outputs/apk/release/app-release-unsigned.apk` dan perlu ditandatangani. Android mengharuskan versi pembaruan menggunakan identitas penandatangan yang sama. Simpan keystore rilis Anda di lokasi privat dan di luar Git.
@@ -112,7 +114,7 @@ Strategi tersimpan di perangkat dan masuk cadangan JSON. Mengganti tanggal lomba
 
 ## Tempo 2.2.0 dan Health Connect
 
-Lihat [petunjuk Samsung Health](docs/releases/v2.2.0.md). Izin baca Health Connect hanya diminta saat pengguna memilih Hubungkan. Aktivitas lari luar ruangan dan treadmill dimuat dari 30 hari terakhir. Sesi dipilih satu per satu. Paket sumber dan ID sesi ikut cadangan. Hapus salinan di Catat melalui riwayat, atau cabut akses melalui Health Connect. Impor memakai data yang ditulis aplikasi sumber dan tersedia di perangkat. Untuk distribusi di Play Store, lengkapi deklarasi izin kesehatan dan tautan kebijakan privasi di Play Console.
+Lihat [petunjuk Samsung Health](docs/releases/v2.2.0.md). Pada 2.2 izin baca Health Connect diminta saat pengguna memilih Hubungkan. Aktivitas lari luar ruangan dan treadmill dimuat dari 30 hari terakhir. Sesi dipilih satu per satu. Paket sumber dan ID sesi ikut cadangan. Hapus salinan di Catat melalui riwayat, atau cabut akses melalui Health Connect. Impor memakai data yang ditulis aplikasi sumber dan tersedia di perangkat. Untuk distribusi di Play Store, lengkapi deklarasi izin kesehatan dan tautan kebijakan privasi di Play Console.
 
 ## Tempo Run 2.4 dan pengembangan berikutnya
 

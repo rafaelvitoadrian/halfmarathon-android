@@ -28,7 +28,9 @@ export const profileSchema = z.object({
 const point = z.tuple([z.int().min(-9000000).max(9000000), z.int().min(-18000000).max(18000000),
   z.int().min(0).max(86400), z.int().min(0).max(151000), z.int().nonnegative()], z.number().min(-500).max(10000)).refine(p => p.length <= 6)
 export type Point = z.infer<typeof point>
+export const sports=['Lari jalan raya','Lari lintas alam','Lari di lintasan','Lari–jalan','Lari treadmill','Lomba'] as const
 const runSchema = z.object({
+  sport:z.enum(sports).optional(),
   track: z.array(point).min(2).max(18000).refine(points => points.every((p,i) =>
     !i || (p[2] >= points[i-1][2] && p[3] >= points[i-1][3] && p[4] >= points[i-1][4]))).optional(),
   time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),

@@ -85,7 +85,7 @@ jobs:
   stage:
     name: Siapkan APK privat untuk penandatanganan
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop/v3.0.0')
+    if: (github.ref == 'refs/heads/develop/v3.0.0' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[rc]'))) || (startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.unsigned == 'failure')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -201,7 +201,7 @@ jobs:
       - run: cd android && ./gradlew :wear:assembleDebug --console=plain
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           arch: x86_64
           target: android-wear
           ram-size: 3072M

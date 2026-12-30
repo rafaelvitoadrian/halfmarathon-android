@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.*;
 import android.content.*;
 import android.location.*;
+import android.hardware.*;
 import android.os.*;
 import com.getcapacitor.JSObject;
 import org.json.*;
@@ -15,6 +16,24 @@ public class RunService extends Service implements LocationListener {
     private static JSONArray points = new JSONArray(), pulseLog=new JSONArray();
     private long nextPulse;
     private double accuracy;
+    private SensorManager sensors;
+    private final Cadence cadence=new Cadence();
+    private final SensorEventListener steps=new SensorEventListener(){
+        @Override public void onSensorChanged(SensorEvent e){
+            synchronized(RunService.class){
+                if(active!=RunService.this||gate.paused())return;
+                float x=e.values[0],y=e.values[1],z=e.values[2];
+                cadence.sample(e.timestamp/1000000,Math.sqrt(x*x+y*y+z*z));
+            }
+        }
+        @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
+    };
+    static synchronized void redirect(JSONArray route){
+        if(active==null||route==null)return;
+        turns=route;
+        active.coach.redirect(route);
+        prefs(active).edit().putString("turns",route.toString()).apply();
+    }
     static synchronized JSObject watchStatus(Context c)throws JSONException{
         restore(c);
         return new JSObject().put("active",active!=null).put("recorded",!id.isEmpty()).put("meters",meters).put("seconds",duration()/1000);
@@ -89,6 +108,7 @@ public class RunService extends Service implements LocationListener {
         for (int i=from;i<points.length();i++) delta.put(points.get(i));
         return new JSObject().put("autoPaused",active!=null && active.gate.paused())
             .put("settings",settings).put("accuracy",active==null?0:active.accuracy)
+            .put("cadence",active==null||active.gate.paused()?0:active.cadence.at(now()))
             .put("bpm",TempoDevices.pulse()).put("pulse",active==null?pulseLog:new JSONArray())
             .put("cue",active!=null && now()-active.coach.stamp<8000?active.coach.message:"")
             .put("id",id).put("started",started).put("active",active!=null)
@@ -136,6 +156,11 @@ public class RunService extends Service implements LocationListener {
                 boolean resumed=elapsed>0;
                 coach.cue(resumed?"Lanjutkan berlari.":"Mulai berlari. Jaga ritme yang nyaman.",resumed?R.raw.coach_resume:R.raw.coach_start);
                 ticker=new Handler(worker.getLooper());
+                if(!settings.optBoolean("eco",false)){
+                    sensors=getSystemService(SensorManager.class);
+                    Sensor sensor=sensors==null?null:sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                    if(sensor!=null)sensors.registerListener(steps,sensor,40000,ticker);
+                }
                 ticker.postDelayed(pulse,1000);
                 checkpoint(this);
             } catch (Exception e) { stopSelf(); }
@@ -147,6 +172,7 @@ public class RunService extends Service implements LocationListener {
         active = null;
         ticker.removeCallbacks(pulse);
         coach.close();
+        if(sensors!=null)sensors.unregisterListener(steps);
         manager.removeUpdates(this);
         checkpoint(this);
         stopForeground(STOP_FOREGROUND_REMOVE);
