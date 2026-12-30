@@ -498,3 +498,34 @@ body:has(.runner-ui),
 .social-feed progress::-moz-progress-bar {
   background: var(--accent);
 }
+.runner-ui .v3 {min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.runner-ui .v3:empty {display:none}
+.runner-ui .v3>summary {font-weight:750;font-size:.95rem;cursor:pointer;padding:13px 0}
+.runner-ui .v3>summary::marker {color:var(--accent)}
+.runner-ui .v3:not(details), .runner-ui details.v3[open] {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.runner-ui .v3 p:empty {display:none}
+.runner-ui .v3 p,.runner-ui .v3 small {color:var(--muted)}
+.runner-ui .v3 p {font-size:.89rem}
+.runner-ui .v3 progress {width:100%;height:10px;accent-color:var(--accent)}
+.runner-ui .v3 .button {width:100%;white-space:normal}
+.runner-ui .chips {display:flex;gap:7px;flex-wrap:wrap;max-width:100%;align-items:center}
+.runner-ui .chips button {border-radius:22px;background:var(--bg);min-height:44px;min-width:44px;padding:8px 12px;font-size:.87rem;font-weight:650}
+.runner-ui .chips button[aria-pressed=true]{background:var(--text);color:var(--surface)}
+.runner-ui .live-run.amoled{background:#000;--text:#fff;--muted:#d7d7dc;--surface:#161619;--bg:#242428;--accent-strong:#ff854a;--inverse:#161619;color:#fff;padding:15px;border-radius:14px}
+.runner-ui .touch-guard{position:fixed;inset:0;z-index:5000;display:grid;align-content:center;justify-items:center;gap:1.8rem;background:#000;color:#fff;touch-action:none;font-size:1.4rem}
+.runner-ui .touch-guard .button {background:#fff;color:#111;border:none}
+.runner-ui .share-card{width:min(220px,90%);justify-self:center;border-radius:12px}
+.runner-ui .v3 input[type=range]{width:100%;accent-color:var(--accent)}
+.runner-ui .v3 .run-numbers {padding-inline:0; gap:4px}
+.runner-ui .v3 .run-numbers dt {font-size:clamp(.68rem,2.9vw,.84rem)}
+.runner-ui .v3 .run-numbers dd {font-size:1.25rem}
+.runner-ui .v3 .run-numbers div {padding:0 4px}
+.runner-ui .v3 .run-numbers div:first-child {padding-left:0}
+.runner-ui .v3 .between {flex-wrap:wrap}
+.runner-ui .v3 .route-map {max-height:220px}
+.runner-ui .v3 details {border-top:1px solid var(--border)}
+.runner-ui .v3 details summary {padding-block:12px;font-weight:650;cursor:pointer}
+.runner-ui .v3 details summary::marker {color:var(--accent)}
+.runner-ui .v3 details[open] > * {margin-bottom:10px}
+.runner-ui .v3 .text-link {min-height:44px}
+.runner-ui .v3 svg[role=img]{width:100%}

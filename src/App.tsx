@@ -224,7 +224,7 @@ function RoutesView({ journal }: { journal?: Journal }) {
             <Route path="/profil" element={<Profile data={data} today={today} weeks={weeks} save={setData}/>} />
             <Route path="/latihan" element={<Dashboard onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} celebrateDemo={() => badgePreview('30 menit nonstop')} />} />
             <Route path="/peta" element={<Atlas data={data} today={today} save={setData} />} />
-            <Route path="/aktivitas/:id?" element={<Activities weeks={weeks} data={data} today={today}/>} />
+            <Route path="/aktivitas/:id?" element={<Activities save={setData} weeks={weeks} data={data} today={today}/>} />
             <Route path="/program" element={<Program onCheck={onCheck} data={data} weeks={weeks} today={today} reduced={reduced} onChange={setData} />} />
             <Route path="/catat" element={<Log key={location.search} onChange={setData} data={data} weeks={weeks} today={today} onSave={record} />} />
             <Route path="/progres" element={<Progress onChange={setData} data={data} weeks={weeks} today={today} reduced={reduced} previewBadge={badgePreview} />} />

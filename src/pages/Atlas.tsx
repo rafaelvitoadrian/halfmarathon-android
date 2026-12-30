@@ -1,3 +1,4 @@
+import {Generator,Relief} from '../components/Explore'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Map, MapPin, Navigation, Route, Upload } from 'lucide-react'
@@ -214,6 +215,7 @@ export default function Atlas({
                 {numberLabel(current.points.at(-1)![3] / 1000, 2)} km · {current.name}
               </strong>
               <Elevation track={current.points} />
+              <Relief points={current.points}/>
               <Follow id={current.id} />
               <Gpx key={current.id} track={current.points} />
             </>
@@ -239,6 +241,7 @@ export default function Atlas({
       {!online && !preview && (
         <section className="panel atlas-box">
           <h2>Siapkan rute</h2>
+          <Generator data={data} save={add}/>
           <RouteFinder data={data} />
           <OfflineMaps
             areas={data.offlineMaps}

@@ -91,7 +91,7 @@ export default function Insights({ data, today, onChange }: {
       })}
     </>}
     {tab === 3 && <>
-      <p>Perkiraan Riegel dari waktu 5 km terakhir ({clock(five)}). Daya tahan, cuaca, dan medan memengaruhi hasil.</p>
+      <p>Perkiraan Riegel dari waktu 5 km terakhir ({clock(five)}). Keyakinan rendah untuk jarak yang belum pernah ditempuh. Daya tahan, cuaca, dan medan memengaruhi hasil.</p>
       {distances.filter(d => d >= 5).map(d => {
         const seconds = five * (d/5)**1.06
         return <div className="insight-line" key={d}><span>{km(d)}</span><b>{clock(seconds)}</b><span>{clock(seconds/d)}/km</span></div>

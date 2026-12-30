@@ -1,3 +1,4 @@
+import {readiness} from '../domain/performance'
 import { advise } from '../domain/recovery'
 import { Recovery } from '../components/Recovery'
 import { Link } from 'react-router-dom'
@@ -25,7 +26,9 @@ export default function Dashboard({ data, weeks, today, reduced, onChange, onChe
   const plannedStrength = week.sessions.find(session => session.date === today && session.kind === 'strength')
   const nextRun = weeks.flatMap(item => item.sessions).find(session => session.date > today && session.kind !== 'strength')
   const check = data.readiness?.find(c => c.date === today)
-  const advice = check && advise(check, data.runs)
+  const reviewed = check && advise(check, data.runs)
+  const report=readiness(data,today)
+  const advice = reviewed?.mode==='plan'&&report?.d&&report.score<=75?{mode:'easy' as const,reason:'Data pemulihan menunjukkan '+report.factors.join(', ').toLowerCase()+'. Pilih sesi ringan atau istirahat.'}:reviewed
   const scheduled = plannedRun ?? plannedStrength
   const resting = scheduled && data.skipped.includes(scheduled.id) && !isDone(data,scheduled)
   const todayRun = resting ? undefined : plannedRun

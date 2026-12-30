@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { Point } from './model'
 
 export const coachSchema=z.object({
+  eco:z.boolean().optional(),amoled:z.boolean().optional(),
+  drink:z.int().min(0).max(240).optional(),fuel:z.int().min(0).max(240).optional(),
   audio:z.boolean(), autoPause:z.boolean(), pacer:z.boolean(),
   interval:z.union([z.literal(0),z.literal(500),z.literal(1000)]),
   goal:z.int().min(100).max(150000), pace:z.int().min(120).max(1800),

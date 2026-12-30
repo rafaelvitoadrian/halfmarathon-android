@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import {LivePanels,useSegments} from './LivePanels'
+import {useSearchParams} from 'react-router-dom'
+import { useState,useRef } from 'react'
 import { AudioLines, LockKeyhole, Settings2, Timer, UnlockKeyhole } from 'lucide-react'
 import { clock, numberLabel, parseClock } from '../domain/date'
 import { coachSchema, comparePace, currentPace, intervalAt, type Coach } from '../domain/coach'
-import type { Point } from '../domain/model'
+import type { Point, Run } from '../domain/model'
 
 export type Recording={
   id:string; started:number; active:boolean; elapsed:number; meters:number; points:Point[]; offset:number
-  signal:boolean; autoPaused?:boolean; settings?:Coach; cue?:string
+  pulse?:[number,number][]; accuracy?:number; bpm?:number; signal:boolean; autoPaused?:boolean; settings?:Coach; cue?:string
 }
 export function CoachSettings({config,busy,save,sample}:{config:Coach;busy:boolean;save:(c:Coach)=>Promise<boolean>;sample:()=>void}){
   const [note,status]=useState('')
@@ -18,6 +20,7 @@ export function CoachSettings({config,busy,save,sample}:{config:Coach;busy:boole
       const form=new FormData(e.currentTarget)
       const val=(key:string)=>Number(String(form.get(key)).replace(',','.'))
       const parsed=coachSchema.safeParse({
+        amoled:form.has('amoled'),eco:form.has('eco'),drink:val('drink'),fuel:val('fuel'),
         audio:form.has('audio'),autoPause:form.has('pause'),pacer:form.has('pacer'),interval:val('interval'),
         goal:Math.round(val('goal')*1000),pace:parseClock(String(form.get('pace'))),
         run:interval?Math.round(val('run')*60):0,walk:interval?Math.round(val('walk')*60):0,
@@ -41,14 +44,23 @@ export function CoachSettings({config,busy,save,sample}:{config:Coach;busy:boole
         <label className="field">Lari (menit)<input required type="number" name="run" min="0.5" max="60" step="0.5" defaultValue={config.run/60||3}/></label>
         <label className="field">Jalan (menit)<input required type="number" name="walk" min="0.5" max="30" step="0.5" defaultValue={config.walk/60||1}/></label>
       </div>}
+      <label className="coach-toggle"><input name="eco" type="checkbox" defaultChecked={config.eco}/>Hemat daya · GPS tiap 5 detik</label>
+      <label className="coach-toggle"><input name="amoled" type="checkbox" defaultChecked={config.amoled}/>Hitam AMOLED</label>
+      <div className="coach-pair">{[['drink','Minum'],['fuel','Nutrisi']].map(([id,label])=><label key={id} className="field">{label} (menit)<input type="number" min={0} max={240} name={id} defaultValue={config[id as 'drink'|'fuel']??0}/></label>)}</div>
+      <small>0 mematikan pengingat. Pilih interval yang sudah Anda latih.</small>
       <button disabled={busy} className="button secondary">Simpan pengaturan lari</button>
       {note && <p role="status">{note}</p>}
     </form>
   </details>
 }
 
-export function LiveRun({s,config,busy,control}:{s:Recording; config:Coach;busy:boolean;control:(action:string)=>void}){
+export function LiveRun({s,config,busy,control,cot,runs,announce}:{cot:number;runs:Run[];announce:(w:string)=>void;s:Recording; config:Coach;busy:boolean;control:(action:string)=>void}){
   const [locked,lock]=useState(false)
+  const [query]=useSearchParams()
+  const [page,go]=useState(query.has('lomba')?4:0)
+  const [touch,guard]=useState(false)
+  const origin=useRef([0,0])
+  const segment=useSegments(s,runs,announce)
   const seconds=s.elapsed/1000
   const km=s.meters/1000
   const pace=s.active && s.signal && !s.autoPaused ? currentPace(s.points,seconds) : undefined
@@ -57,7 +69,13 @@ export function LiveRun({s,config,busy,control}:{s:Recording; config:Coach;busy:
   const bar=(m:number)=>({transform:'scaleX('+Math.min(1,m/config.goal)+')'})
   const running=s.active && !s.autoPaused
   const status=!s.active?'Rekaman dijeda':!s.signal?'Mencari sinyal GPS':s.autoPaused?'Jeda otomatis':'GPS aktif'
-  return <div className="live-run">
+  return <div className={'live-run'+(config.amoled?' amoled':'')} onTouchStart={e=>{origin.current=[e.touches[0].clientX,e.touches[0].clientY]}} onTouchEnd={e=>{
+   const d=e.changedTouches[0].clientX-origin.current[0]
+   if(!touch&&Math.abs(d)>55&&Math.abs(e.changedTouches[0].clientY-origin.current[1])<40)go(Math.max(0,Math.min(4,page-Math.sign(d))))
+  }}>
+    {touch&&<div className="touch-guard"><strong>{numberLabel(km,2)} km · {clock(seconds,true)}</strong><button className="button secondary" onClick={()=>guard(false)}>Buka kunci layar</button></div>}
+    <div className="chips">{['Utama','Pacer','Sensor','Segmen','Lomba'].map((name,i)=><button key={name} onClick={()=>go(i)} aria-pressed={page===i}>{name}</button>)}
+    <button onClick={()=>document.querySelector('.insights .private-map,.insights .street,.insights .map-open')?.scrollIntoView({block:'center'})}>Navigasi</button></div>
     <div className="insight-line"><span className="live-status">{status}</span>
       {s.active && <button className="icon-button" aria-label={locked?'Buka kunci jeda':'Kunci tombol jeda'} onClick={()=>lock(!locked)}>{locked?<LockKeyhole size={20}/>:<UnlockKeyhole size={20}/>}</button>}
     </div>
@@ -68,7 +86,8 @@ export function LiveRun({s,config,busy,control}:{s:Recording; config:Coach;busy:
       <div><b>{km>0?clock(seconds/km):'—'}</b>Rata-rata</div>
     </div>
     {phase && <div className="live-phase"><Timer size={19}/>{phase.name} · {clock(phase.left)}</div>}
-    <div className="live-race">
+    <LivePanels page={page} s={s} cot={cot} segment={segment} announce={announce}/>
+    {page<2&&<div className="live-race">
       <div className="insight-line"><strong>{s.meters>=config.goal?'Target tercapai':'Anda'}</strong><span>Target {numberLabel(config.goal/1000,2)} km</span></div>
       <div className="lane"><i style={bar(s.meters)}/></div>
       {config.pacer && <>
@@ -77,9 +96,10 @@ export function LiveRun({s,config,busy,control}:{s:Recording; config:Coach;busy:
         <p>{!s.signal && running?'Menunggu GPS untuk membandingkan pace.':s.meters<10?'Mulai bergerak untuk melihat selisih.':Math.abs(pacer.delta)<=1?'Sejajar dengan target':clock(Math.abs(pacer.delta))+(pacer.delta<0?' lebih cepat':' lebih lambat')+' · '+Math.abs(pacer.ahead)+' m'}</p>
       </>}
       {pacer.estimate && s.meters<config.goal && <p>Perkiraan finis {clock(pacer.estimate,true)}</p>}
-    </div>
+    </div>}
     {s.active && s.cue && <p className="audio-line">{s.cue}</p>}
     {s.active && <button className="button primary" disabled={busy||locked} onClick={()=>control('pause')}>{locked?'Jeda terkunci':'Jeda'}</button>}
+    {s.active&&<button className="text-link" onClick={()=>guard(true)}>Kunci layar sentuh</button>}
     {s.autoPaused && <p>Bergerak lagi untuk melanjutkan otomatis. Ketuk Jeda jika ingin menyimpan sesi.</p>}
   </div>
 }

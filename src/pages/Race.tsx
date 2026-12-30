@@ -1,3 +1,4 @@
+import {ShareCard} from '../components/ShareCard'
 import { RaceStrategy } from '../components/RaceStrategy'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -53,6 +54,8 @@ export default function Race({ data, today, reduced, save, onFinish }: {
       {data.raceFinish ? <Link className="button primary" to="/progres">Lihat pencapaian</Link> : <button className="button primary" disabled={!finishAvailable} onClick={() => setOpen(true)}><Sparkles size={17} /> Saya Finis!</button>}
       {!finishAvailable && <small className="race-note">Pencatatan finis tersedia mulai hari lomba.</small>}
     </section>
+    {data.raceFinish&&<section className="panel atlas-box"><ShareCard km={21.0975} seconds={data.raceFinish} date={data.profile.race} finisher={data.profile.name}/></section>}
+    <Link className="button secondary" to="/catat?lomba=1">Rekam dengan layar lomba</Link>
     <RaceStrategy key={data.profile.race} data={data} today={today} save={save} />
     {open && <Modal title="Catat waktu finis" close={() => setOpen(false)}>
       <form className="form-fields" onSubmit={finish}><label className="field">Waktu resmi (JJ:MM:DD)<input required value={time} onChange={event => setTime(event.target.value)} placeholder="3:24:00" /></label>

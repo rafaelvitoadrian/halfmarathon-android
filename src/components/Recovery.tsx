@@ -1,3 +1,4 @@
+import {Wellness} from './Performance'
 import { useState } from 'react'
 import { HeartPulse } from 'lucide-react'
 import type { AppData, Run, Session } from '../domain/model'
@@ -80,6 +81,7 @@ export function Recovery({
       <div className="recovery-title">
         <HeartPulse size={21} /> Pelatih harian
       </div>
+      <Wellness data={data} today={today} save={save}/>
       <h2>{advice ? labels[advice.mode] : 'Bagaimana kondisimu hari ini?'}</h2>
       <p aria-live="polite">{advice?.reason ?? 'Cek tidur, energi, dan kondisi tubuh sebelum berlatih.'}</p>
       {runs.length > 0 && (

@@ -4,7 +4,7 @@ import { RACE_KM, type AppData, type Run } from './model'
 
 export type Entry = Pick<Run, 'date' | 'km' | 'seconds' | 'rpe' | 'pain'> & { id?: string; gps?: boolean }
 export const monday = (day: string) => addDays(day, -((weekday(day) + 6) % 7))
-export const distances = [1, 3, 5, 10, 15, RACE_KM]
+export const distances = [0.4, 1, 3, 5, 10, 15, RACE_KM, 42.195]
 
 export function journal(data: AppData, today: string) {
   const days = new Map<string, Entry[]>()

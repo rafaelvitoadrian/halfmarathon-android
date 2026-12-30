@@ -1,3 +1,5 @@
+import {Segments} from '../components/Segments'
+import {Trends} from '../components/Performance'
 import Leaderboard from "../components/Leaderboard"
 import Insights from "../components/Insights"
 import { useEffect, useMemo, useRef } from 'react'
@@ -65,6 +67,8 @@ export default function Progress({ onChange, data, weeks, today, reduced, previe
       </div>
     </div>
     <Insights data={data} today={today} onChange={onChange} />
+    <Segments data={data} save={onChange}/>
+    <Trends data={data} today={today} save={onChange}/>
     <Leaderboard data={data} today={today} onChange={onChange} />
     <div className="chart-grid">
       <section className="panel chart-card"><SectionTitle title="Jarak per minggu" note="Total km tercatat · hingga 12 minggu terakhir" />

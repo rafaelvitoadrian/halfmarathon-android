@@ -1,3 +1,6 @@
+import {ShareCard} from '../components/ShareCard'
+import {DetailMetrics} from '../components/Performance'
+import {Playback, Relief} from '../components/Explore'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowLeft, ArrowUpRight, MapPinned, Search } from 'lucide-react'
@@ -50,11 +53,11 @@ function Stats({ run }: { run: Pick<Run, 'km' | 'seconds'> }) {
 function Analysis({
   run,
   runs,
-  sample,
+  sample,data,save,
   areas,
   session,
 }: {
-  areas?: AppData['offlineMaps']
+  data:AppData;save:(d:AppData)=>Promise<boolean>;areas?: AppData['offlineMaps']
   session?: Session
   run: Run
   runs: Run[]
@@ -86,6 +89,8 @@ function Analysis({
         {track && point && (
           <>
             <PersonalMap tracks={tracks} index={position} areas={areas} />
+            <Playback points={track} index={position} seek={seek}/>
+            <Relief points={track} index={position}/>
             <label className="field">
               Telusuri lintasan · {numberLabel(point[3] / 1000, 2)} km · {clock(point[2])}
               <input
@@ -107,6 +112,7 @@ function Analysis({
             )}
           </>
         )}
+        <ShareCard km={run.km} date={run.date} seconds={run.seconds}/>
         {run.notes && <p>{run.notes}</p>}
         <Link className="text-link" to={'/catat?edit=' + encodeURIComponent(run.id)}>
           {track && !sample ? 'Edit atau pilih segmen' : 'Edit catatan'} <ArrowUpRight size={15} />
@@ -118,6 +124,7 @@ function Analysis({
           <Efforts track={track} />
         </>
       )}
+      <DetailMetrics data={data} save={save} run={run}/>
       {halves && (
         <section className="panel atlas-box">
           <h2>Ritme lari</h2>
@@ -207,7 +214,7 @@ function Analysis({
   )
 }
 
-export default function Activities({ data, today, weeks }: { weeks: Week[]; data: AppData; today: string }) {
+export default function Activities({ data, today, weeks, save }: {save:(d:AppData)=>Promise<boolean>; weeks: Week[]; data: AppData; today: string }) {
   const { id } = useParams()
   const [text, setText] = useState('')
   const [search]=useSearchParams()
@@ -240,7 +247,7 @@ export default function Activities({ data, today, weeks }: { weeks: Week[]; data
   if (id) {
     const run = runs.find((r) => r.id === id)
     return run ? (
-      <Analysis
+      <Analysis data={data} save={save}
         areas={data.offlineMaps}
         session={sessionFor(weeks, run.sessionId)}
         key={id}

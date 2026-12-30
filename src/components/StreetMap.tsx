@@ -20,6 +20,7 @@ export default function StreetMap({guide,track,save,recording}:Props) {
   const map=useRef<L.Map|null>(null)
   const [offline,setOffline]=useState(!navigator.onLine)
   const [planning,plan]=useState(false)
+  const [moving,move]=useState(-1)
   const [markers,setMarkers]=useState<Coordinate[]>([])
   const [preview,setPreview]=useState<ReturnType<typeof walkingRoute>>()
   const [name,setName]=useState('')
@@ -46,13 +47,15 @@ export default function StreetMap({guide,track,save,recording}:Props) {
     if(!planning||busy) return
     const click=(event:L.LeafletMouseEvent)=>{
       const p=event.latlng.wrap()
-      if(Math.abs(p.lat)>85 || markers.length>=8) return
-      setMarkers([...markers,[p.lat,p.lng]])
+      if(Math.abs(p.lat)>85 || (moving<0&&markers.length>=8)) return
+      const next:Coordinate=[p.lat,p.lng]
+      setMarkers(moving<0?[...markers,next]:markers.map((m,i)=>i===moving?next:m))
+      move(-1)
       setPreview(undefined);report('')
     }
     view.on('click',click)
     return ()=>{view.off('click',click)}
-  },[planning,busy,markers])
+  },[planning,busy,markers,moving])
   useEffect(()=>{
     const view=map.current!
     const layer=L.layerGroup().addTo(view)
@@ -95,7 +98,7 @@ export default function StreetMap({guide,track,save,recording}:Props) {
     } catch {report('Rute jalan kaki belum ditemukan. Periksa koneksi atau geser titik ke jalan terdekat.')}
     finally {clearTimeout(timeout);wait(false)}
   }
-  function reset(){plan(false);setMarkers([]);setPreview(undefined);setName('');report('')}
+  function reset(){move(-1);plan(false);setMarkers([]);setPreview(undefined);setName('');report('')}
   async function commit(){
     if(!preview||!name.trim()) return
     wait(true)
@@ -114,9 +117,11 @@ export default function StreetMap({guide,track,save,recording}:Props) {
       <button className="button secondary" disabled={busy||recording} onClick={()=>planning?reset():plan(true)}>{planning?'Batal':'Buat rute'}</button>
     </div>
     {planning && <>
+      {markers.length>0&&<><div className="chips">{markers.map((_,i)=><button disabled={busy} key={i} aria-pressed={moving===i} onClick={()=>move(i===moving?-1:i)}>Titik {i+1}</button>)}</div>
+      <small>{moving<0?'Pilih nomor untuk menggeser titik.':'Ketuk posisi baru untuk titik '+(moving+1)+'.'}</small></>}
       <p>Ketuk titik awal dan tujuan di peta. Tambahkan hingga 8 titik berurutan. Saat dihitung, koordinat pilihan dikirim ke routing.openstreetmap.de.</p>
       <div className="insight-line">
-        <button className="text-link" disabled={busy||!markers.length} onClick={()=>{setMarkers(markers.slice(0,-1));setPreview(undefined)}}>Urungkan ({markers.length})</button>
+        <button className="text-link" disabled={busy||!markers.length} onClick={()=>{move(-1);setMarkers(markers.slice(0,-1));setPreview(undefined)}}>Urungkan ({markers.length})</button>
         <button className="button primary" disabled={busy||markers.length<2} onClick={calculate}>{busy?'Memproses…':'Hitung rute'}</button>
       </div>
       {preview && <>

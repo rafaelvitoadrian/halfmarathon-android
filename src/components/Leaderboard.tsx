@@ -1,3 +1,4 @@
+import {QR} from './Segments'
 import { useMemo,useState } from 'react'
 import { Trophy } from 'lucide-react'
 import { addDays, clock, dateLabel, numberLabel } from '../domain/date'
@@ -82,6 +83,7 @@ function BoardPanel({data,today,onChange}:{data:AppData;today:string;onChange:(d
       {own ? <details><summary>Bagikan hasil saya</summary>
         <p>{own.alias} · {format(own.metres)} · 5 km {own.five?clock(own.five):'—'} · 10 km {own.ten?clock(own.ten):'—'}</p>
         <label className="field">Kode hasil tanpa lokasi<textarea readOnly value={code} onFocus={e=>e.target.select()}/></label>
+        <QR key={code} value={code}/>
         <button className="text-link" onClick={async()=>{try{await navigator.clipboard.writeText(code);setMessage('Kode disalin.')}catch{setMessage('Pilih teks kode lalu salin secara manual.')}}}>Salin kode</button>
       </details> : <p>Catat lari untuk membuat kode minggu ini.</p>}
       <label className="field">Kode hasil teman<textarea maxLength={1010} value={input} onChange={e=>{setInput(e.target.value);preview(undefined);setMessage('')}} placeholder="TEMPO1-…"/></label>

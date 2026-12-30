@@ -31,6 +31,10 @@ export type Point = z.infer<typeof point>
 const runSchema = z.object({
   track: z.array(point).min(2).max(18000).refine(points => points.every((p,i) =>
     !i || (p[2] >= points[i-1][2] && p[3] >= points[i-1][3] && p[4] >= points[i-1][4]))).optional(),
+  time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  pulse:z.array(z.tuple([z.int().min(0).max(86400),z.int().min(1).max(300)])).max(18000).optional(),
+  cadence:z.number().min(0).max(10000).optional(),
+  climb:z.number().min(0).max(1000000).optional(),
   favorite: z.boolean().optional(),
   shoeId: z.uuid().optional(),
   healthSource: z.string().min(1).max(255).optional(),
@@ -96,6 +100,9 @@ export const appSchema = z.object({
   board: boardSchema.optional(),
   coach:coachSchema.optional(),
   readiness: z.array(readinessSchema).max(JOURNAL_ITEMS).optional(),
+  segmentFriends:z.array(z.object({segmentId:z.string().min(1).max(100),alias:z.string().min(1).max(24),seconds})).max(500).optional(),
+  maxHR:z.int().min(100).max(240).optional(),
+  wellness:z.array(z.object({date:iso,sleep:z.int().nonnegative(),rest:z.number().positive().optional(),hrv:z.number().nonnegative().optional()}).partial({sleep:true})).max(365).optional(),
   weeklyKm: z.number().positive().max(1000).optional(),
   checkedSessions: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}-(run|long|strength)$/)).max(JOURNAL_ITEMS).optional(),
   skipped: z.array(z.string().min(1).max(100)).max(JOURNAL_ITEMS),
