@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SkyGlassPlugin.class);
         registerPlugin(RunGPS.class);
         registerPlugin(TempoHealth.class);
+        registerPlugin(TempoDevices.class);
         super.onCreate(state);
     }
 }

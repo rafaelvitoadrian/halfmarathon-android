@@ -21,6 +21,11 @@ public class RunGPS extends Plugin {
     @PluginMethod public void control(PluginCall call) {
         Context context = getContext();
         String action = call.getString("action", "status");
+        if (action.equals("announce")) {
+            RunService.speak(call.getString("words",""));
+            call.resolve();
+            return;
+        }
         if (action.equals("sample")) {
             if (preview==null) preview=new CoachVoice(context);
             preview.say("Panduan suara bahasa Indonesia aktif.",R.raw.coach_ready);
@@ -62,6 +67,7 @@ public class RunGPS extends Plugin {
             }
             if(preview!=null) { preview.close();preview=null; }
             Intent intent=new Intent(context,RunService.class).setAction(call.getString("action"));
+            intent.putExtra("eco",call.getBoolean("eco",false).booleanValue());
             if(call.getObject("settings")!=null) intent.putExtra("settings",call.getObject("settings").toString());
             if(call.getArray("turns")!=null) intent.putExtra("turns",call.getArray("turns").toString());
             context.startForegroundService(intent);

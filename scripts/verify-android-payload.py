@@ -18,10 +18,13 @@ def payload(path):
     return entries
 
 
-unsigned, signed = map(payload, sys.argv[1:])
+unsigned, signed = map(payload, sys.argv[1:3])
 difference = [name for name in unsigned.keys() | signed.keys() if unsigned.get(name) != signed.get(name)]
 if difference:
     sys.exit("APK differs from the CI build: " + ", ".join(sorted(difference)))
-if {"AndroidManifest.xml", "classes.dex", "assets/public/index.html"} - signed.keys():
+required = {"AndroidManifest.xml", "classes.dex"}
+if sys.argv[3:] != ["--watch"]:
+    required.add("assets/public/index.html")
+if required - signed.keys():
     sys.exit("Required Android payload is missing")
 print(f"Verified {len(signed)} entries against the CI APK.")

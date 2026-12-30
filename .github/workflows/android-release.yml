@@ -51,11 +51,12 @@ jobs:
           if ! gh run download "$BUILD_RUN" -n tempo-android-unsigned -D unsigned; then
             gh release view "ci-$BUILD_RUN" --json isDraft,targetCommitish |
               jq -e --arg head "$commit" '.isDraft and .targetCommitish == $head'
-            gh release download "ci-$BUILD_RUN" -p app-release-unsigned.apk -D unsigned
+            gh release download "ci-$BUILD_RUN" -p '*-release-unsigned.apk' -D unsigned
           fi
           gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true
           git fetch --no-tags origin "refs/heads/release-assets/$TAG"
           mkdir -p signed
+          git show "FETCH_HEAD:Tempo-WearOS-${TAG}.apk" > "signed/Tempo-WearOS-${TAG}.apk"
           git show "FETCH_HEAD:Tempo-Android-${TAG}.apk" > "signed/Tempo-Android-${TAG}.apk"
       - name: Verifikasi APK
         shell: bash
@@ -64,7 +65,16 @@ jobs:
           output=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk")
           grep -Fqx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256" <<<"$output"
           python3 scripts/verify-android-payload.py unsigned/app-release-unsigned.apk "$apk"
-          sha256sum "$apk"
+          wear="signed/Tempo-WearOS-${TAG}.apk"
+          tool="$ANDROID_HOME/build-tools/36.0.0"
+          "$tool/apksigner" verify --verbose --print-certs "$wear" | grep -Fx "Signer #1 certificate SHA-256 digest: $SIGNER_SHA256"
+          python3 scripts/verify-android-payload.py unsigned/wear-release-unsigned.apk "$wear" --watch
+          for file in "$apk" "$wear"; do
+            "$tool/aapt" dump badging "$file" > package-info
+            grep -F "package: name='id.tempo.halfmarathon.run'" package-info
+            grep -F "versionName='${TAG#v}'" package-info
+          done
+          (cd signed; sha256sum *.apk > SHA256SUMS.txt; cat SHA256SUMS.txt)
       - name: Siapkan uji pembaruan dari versi stabil
         run: |
           mkdir previous
@@ -84,5 +94,5 @@ jobs:
       - name: Terbitkan APK
         run: |
           apk="signed/Tempo-Android-${TAG}.apk"
-          gh release upload "$TAG" "$apk"
+          gh release upload "$TAG" signed/*.apk signed/SHA256SUMS.txt --clobber
           gh release edit "$TAG" --draft=false --latest

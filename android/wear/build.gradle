@@ -1,0 +1,19 @@
+apply plugin: 'com.android.application'
+android {
+    namespace 'id.tempo.watch'
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId 'id.tempo.halfmarathon'
+        minSdk 30
+        targetSdk 36
+        versionCode 20
+        versionName '3.0.0'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.preview' }
+        release { applicationIdSuffix '.run' }
+    }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-wearable:19.0.0'
+}

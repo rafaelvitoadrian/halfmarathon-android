@@ -10,6 +10,8 @@ final class RunCoach {
     private final CoachVoice voice;
     private final int interval, pace, run, walk, goal;
     private final JSONArray turns;
+    private final int drink, fuel;
+    private long nextDrink,nextFuel;
     private int lap, phase, lastTurn=-1;
     private long nextPace;
     private boolean reached;
@@ -23,6 +25,10 @@ final class RunCoach {
         goal=settings.optInt("goal",5000);
         run=settings.optInt("run",0);
         walk=settings.optInt("walk",0);
+        drink=settings.optInt("drink",0);
+        fuel=settings.optInt("fuel",0);
+        nextDrink=nextReminder(millis,drink);
+        nextFuel=nextReminder(millis,fuel);
         this.turns=turns;
         lap=lapAt(metres,millis);
         phase=phaseAt(millis);
@@ -43,7 +49,22 @@ final class RunCoach {
     static String time(int seconds){
         return seconds/60+" menit "+seconds%60+" detik";
     }
+    static long nextReminder(long ms,int minutes){
+        if(minutes<=0)return Long.MAX_VALUE;
+        long interval=minutes*60000L;
+        return (ms/interval+1)*interval;
+    }
     void tick(double m,long ms,boolean signal) {
+        if(ms>=nextDrink){
+            nextDrink=nextReminder(ms,drink);
+            cue("Periksa kebutuhan minum sesuai rasa haus dan rencana latihan.",R.raw.coach_ready);
+            return;
+        }
+        if(ms>=nextFuel){
+            nextFuel=nextReminder(ms,fuel);
+            cue("Periksa jadwal nutrisi yang sudah kamu latih.",R.raw.coach_ready);
+            return;
+        }
         int step=phaseAt(ms);
         if(step!=phase) {
             phase=step;
