@@ -67,9 +67,19 @@ jobs:
           name: Tempo-Watch-simulator
           path: ${{ runner.temp }}/*.png
           if-no-files-found: warn
-      - name: Paket sumber Xcode
-        run: git archive --format=zip --output="$RUNNER_TEMP/Tempo-Watch.zip" HEAD:watchOS
+      - name: Periksa isi paket sumber Xcode
+        run: |
+          set -euo pipefail
+          folder="$RUNNER_TEMP/Tempo-Watch-Xcode"
+          mkdir -p "$folder"
+          git archive HEAD . | tar -x -C "$folder"
+          for file in TempoWatch.xcodeproj/project.pbxproj App/TempoApp.swift App/Workout.swift Core/Training.swift Pindah-ke-Tempo.html; do
+            test -s "$folder/$file"
+          done
+          diff -r App "$folder/App"
       - uses: actions/upload-artifact@v6
         with:
           name: Tempo-Watch-Xcode
-          path: ${{ runner.temp }}/Tempo-Watch.zip
+          path: ${{ runner.temp }}/Tempo-Watch-Xcode/
+          if-no-files-found: error
+          include-hidden-files: true

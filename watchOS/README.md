@@ -2,6 +2,16 @@
 
 Tempo berjalan mandiri di watchOS 10 atau lebih baru. Setelah pengaturan Apple Watch, iPhone tidak perlu dibawa saat lari. Apple Watch tidak dapat dipasangkan langsung dengan Samsung atau Android. Tidak ada akun Tempo atau server sinkronisasi.
 
+## Tampilan di Apple Watch SE 40 mm
+
+Gambar dari simulator dengan data contoh. Geser dari layar lari ke kiri untuk pembanding pace atau ke kanan untuk kontrol.
+
+| Beranda | Saat lari | Pembanding pace |
+|---|---|---|
+| ![Beranda](Preview/home.png) | ![Lari](Preview/live.png) | ![Pace](Preview/pacer.png) |
+| **Jeda** | **Kontrol** | **Ringkasan** |
+| ![Jeda](Preview/pause.png) | ![Kontrol](Preview/controls.png) | ![Hasil](Preview/detail.png) |
+
 ## Pasang dari Mac
 
 1. Unduh [kode sumber](https://github.com/rafaelvitoadrian/halfmarathon-android/archive/refs/heads/feature/apple-watch.zip), ekstrak, lalu buka `watchOS/TempoWatch.xcodeproj` dengan Xcode 16.4 atau lebih baru. Instal dukungan watchOS melalui Xcode jika diminta.
