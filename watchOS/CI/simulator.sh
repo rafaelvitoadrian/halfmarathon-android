@@ -12,7 +12,7 @@ pick() {
 import json,sys,subprocess
 kind,preferred=sys.argv[1:]
 runtimes=json.load(sys.stdin)["devices"]
-for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswith("-26-2"),item[0]),reverse=True):
+for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswith(("-18-5","-11-5")),item[0]),reverse=True):
     if "."+kind+"-" not in runtime or not devices: continue
     pool=[d for d in devices if ("iPhone" if kind=="iOS" else "Apple Watch") in d["name"]]
     if not pool: continue
@@ -27,7 +27,7 @@ app=id.tempo.halfmarathon
 product="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Tempo.app"
 mkdir -p "$RUNNER_TEMP/report"
 if [[ "$1" == boot ]]; then
-  phone=$(pick iOS "iPhone 17 Pro")
+  phone=$(pick iOS "iPhone 16 Pro")
   watch=$(pick watchOS "40mm")
   sim pair "$watch" "$phone"
   sim list pairs
@@ -35,6 +35,9 @@ if [[ "$1" == boot ]]; then
   echo "watch=$watch" >> "$GITHUB_ENV"
   sim bootstatus "$phone" -b > "$RUNNER_TEMP/report/ios-boot.log" || { tail -8 "$RUNNER_TEMP/report/ios-boot.log"; exit 1; }
   sim bootstatus "$watch" -b > "$RUNNER_TEMP/report/watch-boot.log" || { tail -8 "$RUNNER_TEMP/report/watch-boot.log"; exit 1; }
+  open "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$phone"
+  sleep 3
+  sim list pairs
   exit 0
 fi
 if [[ "$1" == install ]]; then
@@ -43,8 +46,9 @@ sim install "$watch" "$product/Watch/TempoWatch.app"
 exit 0
 fi
 if [[ "$1" == exchange ]]; then
-sim launch "$phone" "$app" --pair-qa
+sim list pairs
 sim launch "$watch" "$app.watch" --pair-qa
+sim launch "$phone" "$app" --pair-qa
 ios=$(sim get_app_container "$phone" "$app" data)
 wos=$(sim get_app_container "$watch" "$app.watch" data)
 python3 - "$ios" "$wos" <<'PY'
@@ -52,7 +56,7 @@ import sys,time,json,pathlib
 def journal(root):
     try: return json.loads((pathlib.Path(root)/"Library/Application Support/tempo.json").read_text())
     except FileNotFoundError: return {}
-for attempt in range(75):
+for attempt in range(100):
     phone,watch=map(journal,sys.argv[1:])
     if phone.get("runs") and watch.get("plan",{}).get("targetPace")==575:
         assert phone["runs"]==watch["runs"] and len(phone["runs"])==1
@@ -62,6 +66,10 @@ for attempt in range(75):
         break
     time.sleep(1)
 else:
+    for path in sys.argv[1:]:
+        status = pathlib.Path(path)/"Library/Application Support/connection.txt"
+        print(status.read_text() if status.exists() else "WCSession not ready")
+    print("iPhone runs",len(phone.get("runs",[])), "Watch pace",watch.get("plan",{}).get("targetPace"))
     assert phone.get("plan",{}).get("targetPace")==575 and watch.get("runs",[{}])[0].get("metres")==4321
     print("::warning::Kedua simulator berjalan tetapi kanal WatchConnectivity tidak terverifikasi")
 PY

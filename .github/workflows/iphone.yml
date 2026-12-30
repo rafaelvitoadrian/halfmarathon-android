@@ -26,7 +26,7 @@ jobs:
           path: ${{ runner.temp }}/Tempo/
           if-no-files-found: error
   apple:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 32
     defaults:
       run:
@@ -41,14 +41,17 @@ jobs:
         run: |
           set -euo pipefail
           for mode in Release Debug; do
+            sign=NO
             platform=iOS
             folder=iphoneos
             if [[ "$mode" == Debug ]]; then
+              sign=YES
+              sudo xcode-select -s /Applications/Xcode_16.4.app
               platform="iOS Simulator"
               folder=iphonesimulator
             fi
             xcodebuild -project TempoWatch.xcodeproj -scheme Tempo -configuration "$mode" -destination "generic/platform=$platform" \
-              -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build -quiet -jobs 2
+              -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED="$sign" build -quiet -jobs 2
             root="$RUNNER_TEMP/build/Build/Products/$mode-$folder/Tempo.app"
             test -s "$root/Tempo"
             test -s "$root/Watch/TempoWatch.app/TempoWatch"

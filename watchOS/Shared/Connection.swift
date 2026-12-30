@@ -21,13 +21,21 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
         session = wc
         wc.delegate = self
         wc.activate()
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--pair-qa") {
+            for delay in [5, 15, 30, 55, 80] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(delay)) { [weak self] in
+                    self?.sync()
+                }
+            }
+        }
+        #endif
     }
 
     private func ready(_ wc: WCSession) -> Bool {
         guard wc.activationState == .activated else { return false }
         #if os(iOS)
         guard wc.isPaired else { status = "Pasangkan Apple Watch"; return false }
-        guard wc.isWatchAppInstalled else { status = "Instal Tempo di jam"; return false }
         #endif
         return true
     }
@@ -43,6 +51,23 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
         guard let wc = session, ready(wc), let local = read?() else { return }
         available = wc.isReachable
         status = available ? "Terhubung" : "Menunggu koneksi"
+        #if os(iOS)
+        // The installation flag can lag a fresh pairing. Always publish the durable context.
+        if !wc.isWatchAppInstalled && !available { status = "Buka Tempo di jam" }
+        #endif
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--pair-qa") {
+            let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("connection.txt")
+            var state = "reachable=\(wc.isReachable) received=\(lastReceived != nil)"
+            #if os(iOS)
+            state += " installed=\(wc.isWatchAppInstalled)"
+            #else
+            state += " companion=\(wc.isCompanionAppInstalled)"
+            #endif
+            try? state.write(to: file, atomically: true, encoding: .utf8)
+        }
+        #endif
         io.async {
             guard let bytes = try? local.recent().data() else { return }
             do {
