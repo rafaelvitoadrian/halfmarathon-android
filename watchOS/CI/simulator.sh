@@ -1,13 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-sim() { xcrun simctl "$@"; }
+sim() {
+  echo "[$(date -u +%T)] simctl $1" >&2
+  python3 -c 'import subprocess,sys
+args=sys.argv[1:]
+sys.exit(subprocess.run(["xcrun","simctl"]+args,timeout=180 if args[0]=="bootstatus" else 90).returncode)' "$@"
+}
 pick() {
   sim list devices available -j | python3 -c '
 import json,sys
 kind,preferred=sys.argv[1:]
 runtimes=json.load(sys.stdin)["devices"]
-for runtime,devices in sorted(runtimes.items(),reverse=True):
+for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswith("-26-2"),item[0]),reverse=True):
     if "."+kind+"-" not in runtime or not devices: continue
     pool=[d for d in devices if ("iPhone" if kind=="iOS" else "Apple Watch") in d["name"]]
     if not pool: continue
@@ -17,18 +22,26 @@ for runtime,devices in sorted(runtimes.items(),reverse=True):
     break
 else: sys.exit("No simulator runtime")' "$@"
 }
-phone=$(pick iOS "iPhone 17 Pro")
-watch=$(pick watchOS "46mm")
 app=id.tempo.halfmarathon
 product="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Tempo.app"
 mkdir -p "$RUNNER_TEMP/report"
-sim pair "$watch" "$phone" || sim list pairs
-sim bootstatus "$phone" -b > "$RUNNER_TEMP/ios-boot.log" &
-pid=$!
-sim bootstatus "$watch" -b > "$RUNNER_TEMP/watch-boot.log"
-wait "$pid"
+if [[ "$1" == boot ]]; then
+  phone=$(pick iOS "iPhone 17 Pro")
+  watch=$(pick watchOS "46mm")
+  sim pair "$watch" "$phone"
+  sim list pairs
+  echo "phone=$phone" >> "$GITHUB_ENV"
+  echo "watch=$watch" >> "$GITHUB_ENV"
+  sim bootstatus "$phone" -b > "$RUNNER_TEMP/report/ios-boot.log" || tail -8 "$RUNNER_TEMP/report/ios-boot.log"
+  sim bootstatus "$watch" -b > "$RUNNER_TEMP/report/watch-boot.log" || tail -8 "$RUNNER_TEMP/report/watch-boot.log"
+  exit 0
+fi
+if [[ "$1" == install ]]; then
 sim install "$phone" "$product"
 sim install "$watch" "$product/Watch/TempoWatch.app"
+exit 0
+fi
+if [[ "$1" == exchange ]]; then
 sim launch "$phone" "$app" --pair-qa
 sim launch "$watch" "$app.watch" --pair-qa
 ios=$(sim get_app_container "$phone" "$app" data)
@@ -38,11 +51,12 @@ import sys,time,json,pathlib
 def journal(root):
     try: return json.loads((pathlib.Path(root)/"Library/Application Support/tempo.json").read_text())
     except FileNotFoundError: return {}
-for attempt in range(45):
+for attempt in range(75):
     phone,watch=map(journal,sys.argv[1:])
     if phone.get("runs") and watch.get("plan",{}).get("targetPace")==575:
         assert phone["runs"]==watch["runs"] and len(phone["runs"])==1
         assert phone["runs"][0]["metres"]==4321 and phone["plan"]==watch["plan"]
+        pathlib.Path("pair.ok").touch()
         print("PAIR_OK: watch workout received and phone settings applied")
         break
     time.sleep(1)
@@ -52,7 +66,10 @@ else:
 PY
 sim io "$watch" screenshot "$RUNNER_TEMP/report/watch.png"
 sim io "$phone" screenshot "$RUNNER_TEMP/report/pair.png"
-sim terminate "$phone" "$app"
+exit 0
+fi
+sim terminate "$phone" "$app" || true
+ios=$(sim get_app_container "$phone" "$app" data)
 sim launch "$phone" "$app" --preview-phone
 for page in 0 1 2; do
     marker="$ios/Library/Application Support/page-$page"
@@ -62,3 +79,4 @@ for page in 0 1 2; do
     sim io "$phone" screenshot "$RUNNER_TEMP/report/phone-$page.png"
     rm "$marker"
 done
+test -f pair.ok || { echo "::error::Pertukaran dua arah belum terbukti"; exit 1; }

@@ -26,7 +26,7 @@ jobs:
           path: ${{ runner.temp }}/Tempo/
           if-no-files-found: error
   apple:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 32
     defaults:
       run:
@@ -52,8 +52,14 @@ jobs:
             test -s "$root/Watch/TempoWatch.app/TempoWatch"
             test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$root/Watch/TempoWatch.app/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$root/Info.plist")"
           done
-      - name: Jalankan simulator berpasangan
-        run: bash CI/simulator.sh
+      - name: Pasangkan dan aktifkan kedua simulator
+        run: bash CI/simulator.sh boot
+      - name: Instal aplikasi di iPhone dan jam
+        run: bash CI/simulator.sh install
+      - name: Kirim target dan terima sesi lari
+        run: bash CI/simulator.sh exchange
+      - name: Periksa halaman iPhone dan konfirmasi sinkronisasi
+        run: bash CI/simulator.sh preview
       - uses: actions/upload-artifact@v6
         if: always()
         with:
