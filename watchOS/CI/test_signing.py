@@ -20,7 +20,7 @@ class SigningCheck(unittest.TestCase):
                          Entitlements={"application-identifier":"PREFIX.id.tempo.halfmarathon"})
         self.write("ios")
         self.info["UUID"] = str(uuid.uuid4())
-        self.info["Entitlements"]["application-identifier"] += ".watch"
+        self.info["Entitlements"]["application-identifier"] += ".watchkitapp"
         self.info["Entitlements"]["com.apple.developer.healthkit"] = True
         self.write("watch")
 

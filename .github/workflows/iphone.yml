@@ -27,7 +27,7 @@ jobs:
           if-no-files-found: error
   apple:
     runs-on: macos-26
-    timeout-minutes: 32
+    timeout-minutes: 42
     defaults:
       run:
         working-directory: watchOS

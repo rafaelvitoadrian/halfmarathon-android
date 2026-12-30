@@ -10,7 +10,7 @@ import uuid
 
 
 def prepare(folder, env):
-    identifiers = {"ios": "id.tempo.halfmarathon", "watch": "id.tempo.halfmarathon.watch"}
+    identifiers = {"ios": "id.tempo.halfmarathon", "watch": "id.tempo.halfmarathon.watchkitapp"}
     profiles = {}
     team = None
     for kind, identifier in identifiers.items():

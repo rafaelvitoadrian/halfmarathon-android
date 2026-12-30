@@ -43,14 +43,21 @@ fi
 if [[ "$1" == install ]]; then
 sim install "$phone" "$product"
 sim install "$watch" "$product/Watch/TempoWatch.app"
+# Start both registries with both apps installed before checking reachability.
+sim shutdown "$watch"
+sim shutdown "$phone"
+sim bootstatus "$phone" -b > "$RUNNER_TEMP/report/phone-restart.log"
+sim bootstatus "$watch" -b > "$RUNNER_TEMP/report/watch-restart.log"
+sim get_app_container "$phone" "$app" app
+sim get_app_container "$watch" "$app.watchkitapp" app
 exit 0
 fi
 if [[ "$1" == exchange ]]; then
 sim list pairs
-sim launch "$watch" "$app.watch" --pair-qa
 sim launch "$phone" "$app" --pair-qa
+sim launch "$watch" "$app.watchkitapp" --pair-qa
 ios=$(sim get_app_container "$phone" "$app" data)
-wos=$(sim get_app_container "$watch" "$app.watch" data)
+wos=$(sim get_app_container "$watch" "$app.watchkitapp" data)
 python3 - "$ios" "$wos" <<'PY'
 import sys,time,json,pathlib
 def journal(root):

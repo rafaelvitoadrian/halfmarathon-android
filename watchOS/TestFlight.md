@@ -7,7 +7,7 @@ Satu arsip iOS memuat **Tempo** dan **TempoWatch**. Workflownya memakai Xcode 26
 | Target | Bundle ID | Profil |
 | --- | --- | --- |
 | iPhone | `id.tempo.halfmarathon` | App Store Connect |
-| Apple Watch | `id.tempo.halfmarathon.watch` | App Store Connect dengan HealthKit |
+| Apple Watch | `id.tempo.halfmarathon.watchkitapp` | App Store Connect dengan HealthKit |
 
 Daftarkan kedua Bundle ID di [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list). Buat satu aplikasi iOS di [App Store Connect](https://appstoreconnect.apple.com/apps) dengan ID iPhone di atas. Gunakan sertifikat Apple Distribution yang sama dalam kedua profil. Jika tim sudah memiliki ID berbeda, sesuaikan pengaturan proyek, CI simulator, validasi profil dan identitas Fastlane bersama-sama sebelum distribusi.
 

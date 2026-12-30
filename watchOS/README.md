@@ -4,6 +4,8 @@ Tempo berjalan mandiri di watchOS 10 atau lebih baru. Setelah pengaturan Apple W
 
 ## Mulai di iPhone
 
+Target pendamping menggunakan akhiran Bundle ID standar Xcode `.watchkitapp`. Jika Anda pernah memasang versi mandiri dari kode lama dengan akhiran `.watch`, keduanya memiliki penyimpanan berbeda. Simpan kode hasil dan pertahankan aplikasi lama sampai riwayat yang dibutuhkan disalin. Apple tidak memindahkan jurnal lokal antar-Bundle ID secara otomatis.
+
 Aplikasi memerlukan iOS 17 atau lebih baru. [Panduan TestFlight dan penandatanganan](TestFlight.md) menjelaskan cara mendistribusikan aplikasi iPhone dan jam dalam satu build.
 
 - **Hari ini** menampilkan target, jarak tujuh hari terakhir dan sesi terakhir. Gunakan **Mulai GPS iPhone** untuk lari di luar ruangan tanpa jam. Tunggu GPS aktif. Pengukuran jarak menggunakan lokasi selama sesi, termasuk saat layar terkunci. Koordinat tidak disimpan oleh iPhone.
