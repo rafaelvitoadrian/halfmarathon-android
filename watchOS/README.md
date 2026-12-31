@@ -1,6 +1,6 @@
 # Tempo untuk iPhone dan Apple Watch
 
-Tempo berjalan mandiri di watchOS 10 atau lebih baru. Setelah pengaturan Apple Watch, iPhone tidak perlu dibawa saat lari. Apple Watch tidak dapat dipasangkan langsung dengan Samsung atau Android. Tidak ada akun Tempo atau server sinkronisasi.
+Paket ini memasangkan Tempo di iPhone dengan aplikasi pendamping di watchOS 10 atau lebih baru. Pasang Tempo di iPhone terlebih dulu dan pertahankan instalasinya. Setelah pengaturan, jam bisa mencatat lari tanpa membawa iPhone. [Proyek jam mandiri](https://github.com/rafaelvitoadrian/halfmarathon-android/tree/feature/apple-watch/watchOS) tetap tersedia terpisah. Apple Watch tidak dapat dipasangkan langsung dengan Samsung atau Android. Tidak ada akun Tempo atau server sinkronisasi.
 
 ## Mulai di iPhone
 
@@ -15,6 +15,10 @@ Aplikasi memerlukan iOS 17 atau lebih baru. [Panduan TestFlight dan penandatanga
 - WatchConnectivity mengirim ringkasan terbaru dan pengaturan secara dua arah. Perangkat menyimpan jurnal lokal jika terputus. Saat tersambung, 80 sesi terbaru dikirim melalui konteks aplikasi dan jurnal lebih panjang menyusul lewat transfer berkas di latar. Waktu pengantaran ditentukan sistem. Ketuk **Sinkronkan sekarang** jika perlu. Tidak ada pengiriman koordinat rute atau akun pihak ketiga.
 - Jika target diubah saat berlari, sesi aktif mempertahankan setelan awal. Setelah selesai, revisi terbaru diterapkan. Dua rekaman yang dimulai sendiri-sendiri memiliki ID berbeda.
 
+### Impor hasil lari tanpa koneksi
+
+Di iPhone buka **Pengaturan → Impor kode hasil lari**. Masukkan kode dari **Riwayat → Hasil lari** di jam, periksa hasilnya, lalu simpan. Kode membawa waktu mulai lokal, jarak, waktu aktif, dan jenis sesi. Saat rekaman sensor asli dengan ringkasan yang sama diterima, data yang lebih lengkap menggantikan hasil impor. Kode tidak memindahkan rute GPS.
+
 ## Tampilan di Apple Watch SE 40 mm
 
 Gambar dari simulator dengan data contoh. Geser dari layar lari ke kiri untuk pembanding pace atau ke kanan untuk kontrol.
@@ -27,7 +31,7 @@ Gambar dari simulator dengan data contoh. Geser dari layar lari ke kiri untuk pe
 
 ## Pasang dari Mac
 
-1. Unduh [kode sumber](https://github.com/rafaelvitoadrian/halfmarathon-android/archive/refs/heads/feature/iphone-watch.zip) dan buka `watchOS/TempoWatch.xcodeproj` menggunakan Xcode 26.2. Untuk ZIP khusus Apple dari GitHub Actions, proyek berada langsung di folder hasil ekstraksi.
+1. Unduh [kode sumber](https://github.com/rafaelvitoadrian/halfmarathon-android/archive/refs/heads/feature/iphone-watch.zip) dan buka `watchOS/TempoWatch.xcodeproj` menggunakan Xcode 26.6. Untuk ZIP khusus Apple dari GitHub Actions, proyek berada langsung di folder hasil ekstraksi.
 2. Pilih skema **Tempo** untuk iPhone. Aplikasi ini menyertakan target **TempoWatch**. Pilih skema **TempoWatch** untuk menjalankan aplikasi jam secara terpisah. Pasangkan kedua simulator melalui **Window → Devices and Simulators**.
 3. Untuk perangkat fisik, siapkan jam melalui aplikasi Watch di iPhone. Hubungkan iPhone ke Mac dan aktifkan Developer Mode di kedua perangkat sesuai petunjuk Xcode.
 4. Untuk kedua target pilih tim yang sama di **Signing & Capabilities**. Gunakan penandatanganan otomatis untuk pengembangan. Pertahankan HealthKit pada jam, mode latar latihan pada jam, serta lokasi latar pada iPhone. Bundle ID iPhone dikendalikan oleh pengaturan proyek `TEMPO_PHONE_ID`.

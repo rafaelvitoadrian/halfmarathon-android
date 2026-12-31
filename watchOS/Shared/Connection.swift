@@ -101,7 +101,14 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
             }
             #endif
             if let date = self.lastReceived, Date().timeIntervalSince(date) < 10 { return }
-            self.status = "Belum tersambung. Buka Tempo di kedua perangkat."
+            switch (error as NSError).code {
+            case 7006: // WCError.watchAppNotInstalled
+                self.status = "Jam belum terdeteksi"
+            case 7018: // WCError.companionAppNotInstalled
+                self.status = "iPhone belum terdeteksi"
+            default:
+                self.status = "Belum tersambung. Buka Tempo di kedua perangkat."
+            }
         }
     }
 

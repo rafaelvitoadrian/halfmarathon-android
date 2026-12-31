@@ -315,7 +315,7 @@ private struct Options: View {
                 Button { link.sync() } label: { Label("Sinkronkan sekarang",systemImage:"arrow.triangle.2.circlepath") }
                 Button { codeSheet = true } label: { Label("Impor kode hasil lari",systemImage:"number") }
             } header: { Text("Apple Watch") } footer: {
-                Text("Buka Tempo di kedua perangkat untuk melihat lari langsung. Saat terputus, hasil dan target menyusul setelah terhubung. Perubahan target terbaru berlaku untuk lari berikutnya.")
+                Text("Buka Tempo di kedua perangkat. Jika jam belum terdeteksi, periksa instalasi di aplikasi Watch lalu coba lagi. Kamu juga bisa memasukkan kode dari Riwayat di jam. Perubahan target berlaku untuk lari berikutnya.")
             }
             Section {
                 Button { exporting = true } label: { Label("Ekspor cadangan JSON",systemImage:"square.and.arrow.up") }

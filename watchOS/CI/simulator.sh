@@ -43,6 +43,8 @@ fi
 if [[ "$1" == install ]]; then
 sim install "$phone" "$product"
 sim install "$watch" "$product/Watch/TempoWatch.app"
+# Refresh the iOS app registration once the Watch app is present.
+sim install "$phone" "$product"
 sim get_app_container "$phone" "$app" app
 sim get_app_container "$watch" "$app.watchkitapp" app
 exit 0
@@ -50,8 +52,8 @@ fi
 if [[ "$1" == exchange ]]; then
 launch_pair() {
   sim list pairs
-  sim launch --terminate-running-process "$watch" "$app.watchkitapp" --pair-qa || return 1
   sim launch --terminate-running-process "$phone" "$app" --pair-qa || return 1
+  sim launch --terminate-running-process "$watch" "$app.watchkitapp" --pair-qa || return 1
 }
 if ! launch_pair; then
   sleep 12
