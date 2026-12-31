@@ -81,3 +81,53 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(RunClock.validStep(metres: 8,seconds: 4,accuracy: 5))
     }
 }
+
+extension SyncTests {
+    func testImmediateExchangeSurvivesFailedBackgroundContext() throws {
+        var phone = Journal(), watch = Journal()
+        phone.configure(TrainingPlan(goal: .half, targetPace: 575), from: "phone", now: now)
+        watch.record(sampleRun())
+        let outbound = try JournalDelivery(watch)
+        var errors = 0
+        outbound.publish(reachable:true, direct: { packet in
+            do {
+                phone.merge(try Journal.read(packet))
+                watch.merge(try Journal.read(phone.recent().data()))
+            } catch { XCTFail(error.localizedDescription) }
+        }, background: { _ in throw CocoaError(.fileWriteUnknown) },
+           history: { _ in XCTFail("Small journal") }, failed: { _ in errors += 1 })
+        XCTAssertEqual(errors,1)
+        XCTAssertEqual(phone,watch)
+        XCTAssertEqual(watch.plan.targetPace,575)
+        XCTAssertEqual(phone.runs.count,1)
+    }
+
+    func testOfflineHistorySurvivesFailedContext() throws {
+        var watch = Journal()
+        for n in 0...90 { watch.record(sampleRun(Double(n))) }
+        let outbound = try JournalDelivery(watch)
+        var phone = Journal()
+        outbound.publish(reachable:false, direct:{ _ in XCTFail("Offline") },
+                         background:{ _ in throw CocoaError(.fileWriteUnknown) },
+                         history:{ phone.merge(try Journal.read($0)) },failed:{ _ in })
+        XCTAssertEqual(phone,watch)
+    }
+
+    func testCodeMigrationReconcilesWithSensorRecordInBothOrders() throws {
+        let run = sampleRun()
+        let code = try XCTUnwrap(run.code)
+        let imported = try XCTUnwrap(Run.fromWatchCode(code.replacingOccurrences(of:"-",with:" "),now:now))
+        var phone = Journal(), watch = Journal()
+        phone.record(imported)
+        watch.record(run)
+        let backup = phone
+        phone.merge(watch)
+        watch.merge(backup)
+        XCTAssertEqual(watch,phone)
+        XCTAssertEqual(phone.runs,[run])
+        XCTAssertNil(Run.fromWatchCode("20250229-1600-100-60-0"))
+        XCTAssertNil(Run.fromWatchCode("20251231-1600-0-60-0"))
+        XCTAssertNil(Run.fromWatchCode("20251231-1600-5000-2700-2"))
+        XCTAssertNil(Run.fromWatchCode("20991231-1600-5000-2700-0",now:now))
+    }
+}

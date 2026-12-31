@@ -247,7 +247,9 @@ private struct Details: View {
             Section("\(run.date) · \(run.time)") {
                 Text("\(Display.km(run.metres)) km").font(.largeTitle.bold())
                 LabeledContent("Waktu aktif",value:Display.time(Double(run.seconds)))
-                LabeledContent("Waktu total",value:Display.time(Double(run.totalSeconds)))
+                if run.fromCode != true {
+                    LabeledContent("Waktu total",value:Display.time(Double(run.totalSeconds)))
+                } else { Text("Diimpor lewat kode jam. Waktu jeda tidak tersedia.").font(.footnote) }
                 LabeledContent("Pace rata-rata",value:Display.pace(Double(run.seconds),run.metres)+" menit/km")
                 if let bpm = run.bpm { LabeledContent("Detak rata-rata",value:"\(bpm) bpm") }
             }
@@ -285,7 +287,7 @@ private struct Manual: View {
                     Button("Simpan") {
                         store.record(Run(started:date,metres:km*1000,seconds:total,totalSeconds:total,bpm:nil,indoor:indoor))
                         dismiss()
-                    }.disabled(!(0.01...150).contains(km) || !(1...86400).contains(total) || Int(minutes) == nil)
+                    }.disabled(!(0.01...150).contains(km) || !(1...86400).contains(total) || !(0...1440).contains(Int(minutes) ?? -1))
                 }
             }
         }
@@ -298,6 +300,7 @@ private struct Options: View {
     @State private var edit = false
     @State private var exporting = false
     @State private var importing = false
+    @State private var codeSheet = false
     var body: some View {
         Form {
             Section("Target bersama") {
@@ -310,6 +313,7 @@ private struct Options: View {
                 LabeledContent("Status",value:link.status)
                 if let date = link.lastReceived { LabeledContent("Jurnal diterima",value:Display.date(date,format:"d MMM HH:mm")) }
                 Button { link.sync() } label: { Label("Sinkronkan sekarang",systemImage:"arrow.triangle.2.circlepath") }
+                Button { codeSheet = true } label: { Label("Impor kode hasil lari",systemImage:"number") }
             } header: { Text("Apple Watch") } footer: {
                 Text("Buka Tempo di kedua perangkat untuk melihat lari langsung. Saat terputus, hasil dan target menyusul setelah terhubung. Perubahan target terbaru berlaku untuk lari berikutnya.")
             }
@@ -321,6 +325,7 @@ private struct Options: View {
             }
         }.navigationTitle("Pengaturan")
         .sheet(isPresented:$edit) { EditPlan(store:store) }
+        .sheet(isPresented:$codeSheet) { ImportCode(store: store) }
         .fileExporter(isPresented:$exporting,document:Backup(journal:store.journal),contentType:.json,defaultFilename:"Tempo-Apple") {
             if case .failure = $0 { store.message = "Cadangan tidak tersimpan." }
         }
@@ -376,6 +381,43 @@ private struct EditPlan: View {
                 ToolbarItem(placement:.cancellationAction) { Button("Batal") { dismiss() } }
                 ToolbarItem(placement:.confirmationAction) { Button("Simpan") { store.configure(plan); dismiss() } }
             }
+        }
+    }
+}
+
+private struct ImportCode: View {
+    @ObservedObject var store: PhoneStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+
+    var body: some View {
+        let parsed = Run.fromWatchCode(code)
+        let duplicate = parsed.map { result in store.journal.runs.contains { $0.code == result.code } } ?? false
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("20251231 0700 5000 2700 0", text: $code)
+                        .font(.body.monospacedDigit()).keyboardType(.numbersAndPunctuation)
+                        .autocorrectionDisabled().accessibilityLabel("Kode hasil lari")
+                } header: { Text("Kode dari Apple Watch") } footer: {
+                    Text("Buka Riwayat di jam, pilih Hasil lari, lalu masukkan kelima angka pada Kode Tempo Android. Gunakan spasi atau tanda hubung.")
+                }
+                if let run = parsed {
+                    Section("Periksa hasil") {
+                        RunRow(run:run)
+                        Text(run.indoor ? "Treadmill" : "Luar ruangan")
+                        if duplicate { Label("Sudah ada di jurnal",systemImage:"checkmark.circle") }
+                    }
+                    Button("Simpan ke riwayat") {
+                        store.record(run)
+                        dismiss()
+                    }.disabled(duplicate)
+                } else if !code.isEmpty {
+                    Text("Periksa tanggal, waktu, jarak, durasi dan jenis lari pada kode.").foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Impor hasil lari")
+            .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Batal") { dismiss() } } }
         }
     }
 }

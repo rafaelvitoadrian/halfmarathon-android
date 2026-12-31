@@ -110,6 +110,7 @@ struct Run: Codable, Identifiable, Equatable {
     let indoor: Bool
     var inHealth: Bool
     var withRoute: Bool
+    var fromCode: Bool?
 
     init(id: UUID = UUID(), started: Date, metres: Double, seconds: Int, totalSeconds: Int,
          bpm: Int?, indoor: Bool, inHealth: Bool = false, withRoute: Bool = false) {
@@ -170,11 +171,18 @@ struct Journal: Codable, Equatable {
                 index[run.id] = run
             }
         }
-        runs = index.values.sorted {
+        // A manually transferred summary is superseded by its original workout.
+        // Keep distinct sensor UUIDs even if their rounded summaries match.
+        var known = Set(index.values.filter { $0.fromCode != true }.compactMap { $0.code })
+        let ordered = index.values.sorted {
             if Int($0.started.timeIntervalSince1970) == Int($1.started.timeIntervalSince1970) {
                 return $0.id.uuidString > $1.id.uuidString
             }
             return $0.started > $1.started
+        }
+        runs = ordered.filter { run in
+            guard run.fromCode == true, let code = run.code else { return true }
+            return known.insert(code).inserted
         }
     }
 
@@ -251,5 +259,48 @@ struct RunClock {
     static func validStep(metres: Double, seconds: Double, accuracy: Double) -> Bool {
         (0...25).contains(accuracy) && seconds > 0 && seconds < 90 &&
             metres >= 3 && metres / seconds < 12
+    }
+}
+
+// Foreground, durable context and history are separate channels. One failed
+// channel must not prevent the others from delivering their own payload.
+struct JournalDelivery {
+    let current: Data
+    let archive: Data?
+    init(_ journal: Journal) throws {
+        current = try journal.recent().data()
+        archive = journal.runs.count > 80 ? try journal.data() : nil
+    }
+
+    func publish(reachable: Bool, direct: (Data) -> Void, background: (Data) throws -> Void,
+                 history: (Data) throws -> Void, failed: (Error) -> Void) {
+        if reachable { direct(current) }
+        do { try background(current) } catch { failed(error) }
+        if let archive {
+            do { try history(archive) } catch { failed(error) }
+        }
+    }
+}
+
+extension Run {
+    static func fromWatchCode(_ text: String, now: Date = Date()) -> Run? {
+        let fields = text.split(whereSeparator: { $0 == "-" || $0.isWhitespace }).map(String.init)
+        guard fields.count == 5, fields[0].count == 8, fields[1].count == 4,
+              fields.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let distance = Int(fields[2]), (10...150000).contains(distance),
+              let duration = Int(fields[3]), (1...86400).contains(duration),
+              fields[4] == "0" || fields[4] == "1" else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyyMMddHHmm"
+        let stamp = fields[0] + fields[1]
+        guard let started = formatter.date(from: stamp), formatter.string(from: started) == stamp,
+              started <= now, started.timeIntervalSince1970 > 0 else { return nil }
+        var run = Run(started: started, metres: Double(distance), seconds: duration,
+                      totalSeconds: duration, bpm: nil, indoor: fields[4] == "1")
+        run.fromCode = true
+        return run
     }
 }

@@ -12,7 +12,7 @@ pick() {
 import json,sys,subprocess
 kind,preferred=sys.argv[1:]
 runtimes=json.load(sys.stdin)["devices"]
-for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswith("-26-2"),item[0]),reverse=True):
+for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswith("-26-5"),item[0]),reverse=True):
     if "."+kind+"-" not in runtime or not devices: continue
     pool=[d for d in devices if ("iPhone" if kind=="iOS" else "Apple Watch") in d["name"]]
     if not pool: continue
@@ -24,10 +24,10 @@ for runtime,devices in sorted(runtimes.items(),key=lambda item: (item[0].endswit
 else: sys.exit("No simulator runtime")' "$@"
 }
 app=id.tempo.halfmarathon
-product="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Tempo.app"
+product="$RUNNER_TEMP/verified/Tempo.app"
 mkdir -p "$RUNNER_TEMP/report"
 if [[ "$1" == boot ]]; then
-  phone=$(pick iOS "iPhone 16e")
+  phone=$(pick iOS "iPhone 17e")
   watch=$(pick watchOS "40mm")
   sim pair "$watch" "$phone"
   sim list pairs
@@ -78,6 +78,8 @@ else:
     for path in sys.argv[1:]:
         status = pathlib.Path(path)/"Library/Application Support/connection.txt"
         print(status.read_text() if status.exists() else "WCSession not ready")
+        for error in status.parent.glob("error-*.txt"):
+            print(error.name,error.read_text())
     print("iPhone runs",len(phone.get("runs",[])), "Watch pace",watch.get("plan",{}).get("targetPace"))
     assert phone.get("plan",{}).get("targetPace")==575 and watch.get("runs",[{}])[0].get("metres")==4321
     print("Belum menerima data dari WatchConnectivity")
@@ -85,6 +87,8 @@ PY
 }
 check_pair
 if [[ ! -e pair.ok ]]; then
+  sim io "$phone" screenshot "$RUNNER_TEMP/report/first-phone.png"
+  sim io "$watch" screenshot "$RUNNER_TEMP/report/first-watch.png"
   sim shutdown "$watch"
   sim shutdown "$phone"
   sim bootstatus "$phone" -b > "$RUNNER_TEMP/report/phone-restart.log"

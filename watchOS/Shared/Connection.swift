@@ -13,6 +13,7 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
     private var session: WCSession?
     private let key = "tempo.journal.1"
     private var scheduled: DispatchWorkItem?
+    private var lastArchive: Data?
     private let io = DispatchQueue(label: "id.tempo.pair", qos: .utility)
 
     func activate() {
@@ -69,27 +70,38 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
         }
         #endif
         io.async {
-            guard let bytes = try? local.recent().data() else { return }
-            do {
-                try wc.updateApplicationContext([self.key:bytes])
-                if wc.isReachable {
-                    wc.sendMessage([self.key:bytes], replyHandler: { reply in
-                        if let data = reply[self.key] as? Data { self.accept(data) }
-                    }, errorHandler: { _ in
-                        DispatchQueue.main.async { self.status = "Menunggu pengiriman latar" }
-                    })
+            guard let delivery = try? JournalDelivery(local) else { return }
+            delivery.publish(reachable: wc.isReachable, direct: { bytes in
+                wc.sendMessage([self.key: bytes], replyHandler: { reply in
+                    if let incoming = reply[self.key] as? Data { self.accept(incoming) }
+                }, errorHandler: { error in self.deliveryError(error, channel: "langsung") })
+            }, background: { bytes in
+                try wc.updateApplicationContext([self.key: bytes])
+            }, history: { archive in
+                guard archive != self.lastArchive else { return }
+                let file = FileManager.default.temporaryDirectory.appendingPathComponent("tempo-\(UUID().uuidString).json")
+                try archive.write(to: file, options: [.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+                for old in wc.outstandingFileTransfers where old.file.metadata?[self.key] != nil && !old.isTransferring {
+                    old.cancel()
                 }
-                if local.runs.count > 80 {
-                    let file = FileManager.default.temporaryDirectory.appendingPathComponent("tempo-\(UUID().uuidString).json")
-                    try local.data().write(to: file, options: [.atomic,.completeFileProtectionUntilFirstUserAuthentication])
-                    for old in wc.outstandingFileTransfers where old.file.metadata?[self.key] != nil && !old.isTransferring {
-                        old.cancel()
-                    }
-                    wc.transferFile(file, metadata: [self.key:true])
-                }
-            } catch {
-                DispatchQueue.main.async { self.status = "Belum terkirim. Coba lagi." }
+                self.lastArchive = archive
+                wc.transferFile(file, metadata: [self.key:true])
+            }, failed: { error in self.deliveryError(error, channel: "latar") })
+        }
+    }
+
+    private func deliveryError(_ error: Error, channel: String) {
+        DispatchQueue.main.async {
+            #if DEBUG && targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--pair-qa") {
+                let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("error-" + channel + ".txt")
+                let problem = error as NSError
+                try? "\(problem.domain) \(problem.code)".write(to: file, atomically: true, encoding: .utf8)
             }
+            #endif
+            if let date = self.lastReceived, Date().timeIntervalSince(date) < 10 { return }
+            self.status = "Belum tersambung. Buka Tempo di kedua perangkat."
         }
     }
 
@@ -153,6 +165,9 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         if fileTransfer.file.metadata?[key] != nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
+        if error != nil || fileTransfer.file.metadata?[key] != nil {
+            io.async { self.lastArchive = nil }
+        }
         if error != nil { DispatchQueue.main.async { self.status = "Ulangi sinkronisasi riwayat" } }
     }
 

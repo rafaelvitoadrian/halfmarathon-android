@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: SDK iOS dan watchOS
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.2.app
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
       - name: Kompilasi dan periksa aplikasi jam yang disertakan
         run: |
@@ -59,6 +59,20 @@ jobs:
           done
           rm -rf "$RUNNER_TEMP/build/Build/Intermediates.noindex"
           df -h .
+      - name: Paket simulator dan validasi isi
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          ditto -c -k --keepParent "build/Build/Products/Debug-iphonesimulator/Tempo.app" Tempo-Simulator.zip
+          ditto -x -k Tempo-Simulator.zip verified
+          codesign --verify --deep --strict verified/Tempo.app
+          test -s verified/Tempo.app/Watch/TempoWatch.app/TempoWatch
+          shasum -a 256 Tempo-Simulator.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Tempo-Simulator
+          path: ${{ runner.temp }}/Tempo-Simulator.zip
+          if-no-files-found: error
       - name: Pasangkan dan aktifkan kedua simulator
         run: bash CI/simulator.sh boot
       - name: Instal aplikasi di iPhone dan jam
