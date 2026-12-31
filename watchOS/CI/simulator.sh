@@ -80,11 +80,16 @@ else:
     for path in sys.argv[1:]:
         status = pathlib.Path(path)/"Library/Application Support/connection.txt"
         print(status.read_text() if status.exists() else "WCSession not ready")
+        print("WC events", sorted(event.stem for event in status.parent.glob("pair-*.txt")))
         for error in status.parent.glob("error-*.txt"):
             print(error.name,error.read_text())
     print("iPhone runs",len(phone.get("runs",[])), "Watch pace",watch.get("plan",{}).get("targetPace"))
     assert phone.get("plan",{}).get("targetPace")==575 and watch.get("runs",[{}])[0].get("metres")==4321
-    print("Belum menerima data dari WatchConnectivity")
+    if phone.get("runs"):
+        assert phone["runs"]==watch["runs"] and len(phone["runs"])==1
+        print("Hasil 4321 m diterima iPhone satu kali. Target jam belum sesuai.")
+    else:
+        print("Hasil lari belum diterima iPhone.")
 PY
 }
 check_pair

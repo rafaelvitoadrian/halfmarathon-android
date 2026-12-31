@@ -69,12 +69,23 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
             try? state.write(to: file, atomically: true, encoding: .utf8)
         }
         #endif
+        let reachable = wc.isReachable
         io.async {
             guard let delivery = try? JournalDelivery(local) else { return }
-            delivery.publish(reachable: wc.isReachable, direct: { bytes in
+            delivery.publish(reachable: reachable, direct: { bytes in
+                #if os(watchOS)
+                // Ask for the phone's current settings on the Watch-initiated channel.
+                // This reply does not require the phone to open a second session.
+                self.trace("request")
+                wc.sendMessageData(bytes, replyHandler: { data in
+                    self.trace(data.isEmpty ? "empty" : "reply")
+                    if !data.isEmpty { self.accept(data) }
+                }, errorHandler: { error in self.deliveryError(error, channel: "langsung") })
+                #else
                 wc.sendMessage([self.key: bytes], replyHandler: { reply in
                     if let incoming = reply[self.key] as? Data { self.accept(incoming) }
                 }, errorHandler: { error in self.deliveryError(error, channel: "langsung") })
+                #endif
             }, background: { bytes in
                 try wc.updateApplicationContext([self.key: bytes])
             }, history: { archive in
@@ -118,9 +129,20 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
         wc.sendMessageData(data, replyHandler: nil, errorHandler: nil)
     }
 
-    private func accept(_ bytes: Data) {
+    private func trace(_ event: String) {
+        #if DEBUG && targetEnvironment(simulator)
+        guard ProcessInfo.processInfo.arguments.contains("--pair-qa") else { return }
+        let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("pair-" + event + ".txt")
+        try? Data().write(to: file, options: .atomic)
+        #endif
+    }
+
+    private func accept(_ bytes: Data, reply: ((Data) -> Void)? = nil) {
         io.async {
             guard let journal = try? Journal.read(bytes) else {
+                self.trace("invalid")
+                reply?(Data())
                 DispatchQueue.main.async { self.status = "Format jurnal tidak cocok" }
                 return
             }
@@ -128,6 +150,14 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
                 self.receive?(journal)
                 self.lastReceived = Date()
                 self.status = "Jurnal diterima"
+                // Reply with the merged revision. The sender may have newer settings.
+                guard let reply else { return }
+                let current = self.read?().recent()
+                self.io.async {
+                    let response = (try? current?.data()) ?? Data()
+                    reply(response)
+                    self.trace("responded")
+                }
             }
         }
     }
@@ -145,17 +175,25 @@ final class Connection: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String:Any]) {
-        if let data = applicationContext[key] as? Data { accept(data) }
+        if let data = applicationContext[key] as? Data {
+            trace("context")
+            accept(data)
+        }
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String:Any],
                  replyHandler: @escaping ([String:Any]) -> Void) {
         guard let data = message[key] as? Data else { replyHandler([:]); return }
-        accept(data)
-        DispatchQueue.main.async {
-            guard let response = try? self.read?().recent().data() else { replyHandler([:]); return }
-            replyHandler([self.key:response])
+        accept(data) { response in
+            replyHandler(response.isEmpty ? [:] : [self.key:response])
         }
+    }
+
+    // Live samples use the one-way delegate below. A journal request always asks for a reply.
+    func session(_ session: WCSession, didReceiveMessageData messageData: Data,
+                 replyHandler: @escaping (Data) -> Void) {
+        trace("incoming")
+        accept(messageData, reply: replyHandler)
     }
 
     func session(_ session: WCSession, didReceiveMessageData messageData: Data) {

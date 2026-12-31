@@ -5,6 +5,7 @@ private let accent = Color(red: 1, green: 0.39, blue: 0.16)
 @main
 struct TempoWatchApp: App {
     @StateObject private var workout = Workout()
+    @Environment(\.scenePhase) private var scene
     var body: some Scene {
         WindowGroup {
             ZStack {
@@ -16,6 +17,9 @@ struct TempoWatchApp: App {
                 }
             }
             .tint(accent)
+            .onChange(of: scene) { _, phase in
+                if phase == .active && workout.stage == .ready { workout.link.changed() }
+            }
             .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in workout.tick() }
             .sheet(item: $workout.result) { run in NavigationStack { Detail(run: run) } }
             .alert("Tempo", isPresented: Binding(get: { workout.problem != nil },

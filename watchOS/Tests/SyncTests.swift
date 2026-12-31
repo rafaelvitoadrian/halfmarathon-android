@@ -131,3 +131,21 @@ extension SyncTests {
         XCTAssertNil(Run.fromWatchCode("20991231-1600-5000-2700-0",now:now))
     }
 }
+
+extension SyncTests {
+    func testWatchPullReturnsUpdatedPhoneTargetWithoutDuplicatingSession() throws {
+        var phone = Journal(), watch = Journal()
+        let run = sampleRun()
+        watch.record(run)
+        phone.configure(TrainingPlan(goal: .half, targetPace: 575), from: "phone", now: now)
+        for _ in 0..<2 {
+            let request = try JournalDelivery(watch).current
+            phone.merge(try Journal.read(request))
+            watch.merge(try Journal.read(phone.recent().data()))
+        }
+        XCTAssertEqual(watch.runs, [run])
+        XCTAssertEqual(watch.plan.targetPace, 575)
+        XCTAssertEqual(watch.plan.goal, .half)
+        XCTAssertEqual(phone, watch)
+    }
+}
