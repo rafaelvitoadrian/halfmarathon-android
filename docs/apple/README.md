@@ -8,9 +8,11 @@ Pilih paket sesuai perangkat yang akan dipakai. Untuk mencoba fitur lari di luar
 | Menjalankan dari kode di perangkat pribadi | Tempo-Xcode.zip | Mac, Xcode, Apple Account, iPhone dengan iOS 17 atau lebih baru, Apple Watch dengan watchOS 10 atau lebih baru untuk fitur jam |
 | Distribusi ke penguji atau ke publik | Arsip yang ditandatangani pemilik | Keanggotaan Apple Developer Program dan persetujuan Apple sesuai jalur distribusi |
 
+Ekstrak setiap ZIP ke folder berbeda. Untuk memeriksa unduhan, simpan kedua ZIP dan `SHA256SUMS.txt` dari rilis yang sama dalam satu folder. Buka Terminal di folder tersebut dan jalankan `shasum -a 256 -c SHA256SUMS.txt`. Kedua nama berkas harus diikuti `OK`.
+
 ## Uji pribadi dengan Apple Account
 
-Apple mengizinkan pengujian di perangkat pribadi melalui **Personal Team**. Xcode mengelola sertifikat dan profil. Profil gratis perlu diperbarui berkala. Ekspor cadangan sebelum mengganti akun, mengubah Bundle ID atau menghapus aplikasi.
+Apple mengizinkan pengujian di perangkat pribadi melalui **Personal Team**. Xcode mengelola sertifikat dan profil. Menurut [panduan akun Apple](https://developer.apple.com/help/account/basics/about-your-developer-account/), profil gratis berlaku tujuh hari sejak dibuat. Setelah itu, jalankan kembali proyek dari Xcode untuk memperbaruinya. Ekspor cadangan sebelum mengganti akun, mengubah Bundle ID atau menghapus aplikasi.
 
 1. Ekstrak paket Xcode. Buka **TempoWatch.xcodeproj**. Pilih skema **Tempo**.
 2. Masuk di **Xcode → Settings → Accounts**. Pilih akun Apple Anda. Di pengaturan proyek, buka kedua target **Tempo** dan **TempoWatch**, lalu pilih **Signing & Capabilities → Automatically manage signing** dengan **Personal Team** yang sama.
@@ -34,9 +36,16 @@ printf 'UDID Apple Watch> '
 read -r WATCH
 xcrun simctl install "$PHONE" Tempo.app
 xcrun simctl install "$WATCH" Tempo.app/Watch/TempoWatch.app
+xcrun simctl install "$PHONE" Tempo.app
 xcrun simctl launch "$PHONE" id.tempo.halfmarathon
 xcrun simctl launch "$WATCH" id.tempo.halfmarathon.watchkitapp
 ```
+
+Perintah pemasangan iPhone diulangi setelah aplikasi jam terpasang untuk memperbarui pendaftaran pasangan. Ini mengikuti urutan uji di GitHub Actions. Jika Anda hanya ingin mencoba layar iPhone, jalankan skema **Tempo** dari proyek Xcode dengan simulator iPhone sebagai tujuan.
+
+## Periksa koneksi dan cadangan
+
+Ikuti [uji singkat Tempo](uji-perangkat.md). Hasil dapat dipindahkan menggunakan kode jika perangkat belum terhubung.
 
 ## Pindahkan hasil dari jam lama
 

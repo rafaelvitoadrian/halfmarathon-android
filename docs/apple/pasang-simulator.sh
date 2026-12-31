@@ -31,6 +31,8 @@ read -r phoneUDID watchUDID <<< "$devices"
 echo "Memasang Tempo pada simulator $phoneUDID dan $watchUDID"
 xcrun simctl install "$phoneUDID" "$app"
 xcrun simctl install "$watchUDID" "$watch"
+# Refresh the iPhone registration after the Watch installation, as in CI.
+xcrun simctl install "$phoneUDID" "$app"
 xcrun simctl launch "$phoneUDID" "$phoneID"
 xcrun simctl launch "$watchUDID" "$watchID"
 echo "Kedua aplikasi sudah dibuka. Periksa status di Pengaturan pada iPhone."

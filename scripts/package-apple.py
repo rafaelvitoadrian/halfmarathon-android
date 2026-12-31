@@ -59,7 +59,7 @@ def create(simulator, output, commit):
         with zipfile.ZipFile(filename,"a",zipfile.ZIP_DEFLATED) as bundle:
             bundle.writestr("MULAI-DI-SINI.md", instructions)
             bundle.writestr("BUILD.txt", f"Tempo {version}\n{revision}\n")
-            for page in ("privasi.md","bantuan.md"):
+            for page in ("privasi.md","bantuan.md","uji-perangkat.md"):
                 bundle.writestr(page,git("show","HEAD:docs/apple/"+page))
     validate(packaged,"pasang-simulator.sh")
     validate(source,None)

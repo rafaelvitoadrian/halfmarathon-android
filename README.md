@@ -4,6 +4,10 @@ Tempo adalah aplikasi latihan half marathon dalam Bahasa Indonesia. Program awal
 
 Lihat [panduan peta dan analisis pribadi](docs/tempo-personal.md) untuk jejak GPS, impor dan ekspor GPX, perbandingan pace, serta privasi lokasi.
 
+## iPhone dan Apple Watch
+
+Kode untuk aplikasi native ada di [proyek Xcode](watchOS/README.md). Gunakan [panduan pemasangan](docs/apple/README.md) untuk mencoba di Mac atau memakai Apple Account di perangkat pribadi. Jurnal Apple dan cadangan Android memakai format berbeda. Ekspor cadangan sebelum berpindah versi.
+
 ## Jalankan di komputer
 
 Gunakan Node.js 22 atau lebih baru dan npm. Jalankan perintah berikut dari direktori proyek.
