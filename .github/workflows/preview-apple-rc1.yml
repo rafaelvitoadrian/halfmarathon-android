@@ -1,0 +1,53 @@
+name: Terbitkan paket uji Apple RC1
+on:
+  push:
+    branches: ['release-assets/apple-v1.0.0-rc.1']
+permissions:
+  contents: write
+  actions: read
+concurrency: tempo-apple-rc1
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BUILD: 52985626647
+      REVISION: 7f14c445134f251e4bab7e7859b61be90df828a3
+      TAG: apple-v1.0.0-rc.1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: apple-v1.0.0-rc.1
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pastikan artefak berasal dari build yang terpasang pada kedua simulator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = f78687b8b8cd79244d3c5f9cc504743bbe267c91
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD" |
+            jq -e --arg sha "$REVISION" '.head_sha == $sha and .path == ".github/workflows/iphone.yml"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD/jobs" |
+            jq -e 'any(.jobs[]; .name == "logic" and .conclusion == "success") and any(.jobs[].steps[]; .name == "Instal aplikasi di iPhone dan jam" and .conclusion == "success")'
+          gh run download "$BUILD" -n Tempo-Simulator -D original
+          echo "afa1021c8d4ed1e31e2675dc2f124552017a206ebd23ca13a2535800e91d681a  original/Tempo-Simulator.zip" | sha256sum -c -
+      - name: Periksa isi, pemasang dan checksum
+        run: |
+          set -euo pipefail
+          python3 -B scripts/test_apple_installer.py
+          python3 -B scripts/package-apple.py original/Tempo-Simulator.zip packages --commit "$REVISION"
+          (cd packages && sha256sum --check SHA256SUMS.txt)
+          tail -n +3 "docs/releases/$TAG.md" > release.md
+          grep -F "Pengujian dua arah di GitHub Actions belum lulus" release.md
+      - name: Terbitkan hanya sebagai prarilis simulator dan kode sumber
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" packages/Tempo-Xcode.zip packages/Tempo-Simulator.zip packages/SHA256SUMS.txt \
+            --verify-tag --prerelease --latest=false --title "Tempo Apple 1.0.0 RC1 · iPhone dan Apple Watch" --notes-file release.md
+          gh release view "$TAG" --json isDraft,isPrerelease,assets | jq -e '(.isDraft|not) and .isPrerelease and (.assets|length)==3'
+          gh release download "$TAG" -D verified
+          (cd verified && sha256sum --check SHA256SUMS.txt)
+          diff -r packages verified
