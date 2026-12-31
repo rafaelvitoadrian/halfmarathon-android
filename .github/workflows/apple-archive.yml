@@ -1,0 +1,47 @@
+name: Periksa arsip Apple sebelum penandatanganan
+on:
+  push:
+    branches: [feature/iphone-watch]
+    paths: ['.github/workflows/apple-archive.yml', 'watchOS/CI/testflight.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: macos-15-intel
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Uji logika dan alat pemasangan
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+          (cd watchOS && swift test)
+          python3 -B watchOS/CI/test_signing.py
+          python3 -B scripts/test_apple_installer.py
+      - name: Buat arsip iPhone dan jam tanpa kredensial distribusi
+        working-directory: watchOS
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/Tempo.xcarchive"
+          xcodebuild -quiet -project TempoWatch.xcodeproj -scheme Tempo -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$archive" \
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="$(date -u +%y%m%d%H%M)" archive
+          phone="$archive/Products/Applications/Tempo.app"
+          watch="$phone/Watch/TempoWatch.app"
+          for component in "$phone/Tempo" "$watch/TempoWatch"; do
+            test -x "$component"
+            xcrun lipo "$component" -verify_arch arm64
+          done
+          readkey() { plutil -extract "$2" raw "$1/Info.plist"; }
+          test "$(readkey "$phone" DTPlatformName)" = iphoneos
+          test "$(readkey "$watch" DTPlatformName)" = watchos
+          test "$(readkey "$phone" CFBundleIdentifier)" = "$(readkey "$watch" WKCompanionAppBundleIdentifier)"
+          test "$(readkey "$watch" CFBundleIdentifier)" = "$(readkey "$phone" CFBundleIdentifier).watchkitapp"
+          for key in CFBundleVersion CFBundleShortVersionString; do
+            test "$(readkey "$phone" "$key")" = "$(readkey "$watch" "$key")"
+          done
+          echo "Arsip perangkat berisi kedua aplikasi. Belum ditandatangani atau diunggah ke Apple." >> "$GITHUB_STEP_SUMMARY"
